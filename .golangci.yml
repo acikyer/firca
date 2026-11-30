@@ -1,0 +1,72 @@
+version: "2"
+run:
+  tests: true
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - gosec
+    - errorlint
+    - ineffassign
+    - unused
+    - gocognit
+    - funlen
+    - revive
+    - forbidigo
+    - nolintlint
+  settings:
+    errcheck:
+      check-blank: true
+    gocognit:
+      min-complexity: 15
+    funlen:
+      lines: 58
+      statements: -1
+    revive:
+      rules:
+        - name: file-length-limit
+          arguments:
+            - max: 350
+              skipComments: false
+              skipBlankLines: false
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^fmt\.(Print|Printf|Println)$
+          msg: Library code must not write to stdout; return the output or use a logger. Allowed only in main.go and files under cmd/.
+        - pattern: ^(print|println)$
+          msg: Builtin print/println are for debugging only; use a logger.
+        - pattern: ^panic$
+          msg: Do not panic in production code; return an error.
+        - pattern: ^os\.Exit$
+          msg: Exiting is allowed only in main.go and files under cmd/; deeper code returns an error.
+        - pattern: ^log\.(Fatal|Fatalf|Fatalln)$
+          msg: Exiting is allowed only in main.go and files under cmd/; deeper code returns an error.
+        - pattern: ^log\.(Panic|Panicf|Panicln)$
+          msg: Do not panic in production code; return an error.
+        - pattern: ^os\.Stdout$
+          msg: Library code must not use os.Stdout directly (it may carry a protocol); accept an io.Writer instead.
+        - pattern: ^exec\.Command$
+          msg: Use exec.CommandContext with a context that has a timeout.
+        - pattern: ^strings\.(ToLower|ToUpper)$
+          msg: Turkish dotted/dotless I breaks; use strings.EqualFold for machine text or a locale-aware caser.
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - funlen
+          - gocognit
+          - revive
+          - forbidigo
+      - path: (^|/)cmd/|(^|/)main\.go$
+        text: Library code must not write to stdout|Library code must not use os.Stdout|Exiting is allowed only in main.go|Builtin print
+        linters:
+          - forbidigo
+formatters:
+  enable:
+    - gofmt
