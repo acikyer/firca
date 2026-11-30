@@ -29,6 +29,8 @@ npx vitest run
 npm run build
 ```
 
+`package-lock.json` must only contain `registry.npmjs.org` addresses (CI checks this). If your npm is configured for a mirror, delete `package-lock.json` and `node_modules`, then run `npm install --registry=https://registry.npmjs.org/` to regenerate it.
+
 ## Pull requests
 
 1. Fork the repository and create a branch.

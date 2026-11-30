@@ -16,10 +16,11 @@ jobs:
   host:
     name: host (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15]
     defaults:
       run:
         working-directory: host
@@ -41,12 +42,21 @@ jobs:
 
   extension:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
+      - name: Lockfile must resolve from registry.npmjs.org
+        run: |
+          bad=$(jq -r '[.packages[] | select(.link != true) | .resolved? // empty | select(startswith("https://registry.npmjs.org/") | not)] | .[]' package-lock.json)
+          if [ -n "$bad" ]; then
+            echo "::error file=package-lock.json::package-lock.json has resolved URLs outside registry.npmjs.org; delete package-lock.json and node_modules, then run npm install --registry=https://registry.npmjs.org/"
+            echo "$bad" | head -5
+            exit 1
+          fi
       - run: npm ci
       - run: npx tsc --noEmit
         working-directory: extension
@@ -61,6 +71,16 @@ jobs:
     if: always()
     needs: [host, extension]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
     steps:
-      - name: Require all jobs to succeed
-        run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false"
+      - name: Require every job of this run to succeed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS_URL: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100
+          EXPECTED_JOBS: "4"
+        run: |
+          gh api "$JOBS_URL" > jobs.json
+          jq -e --argjson expected "$EXPECTED_JOBS" '[.jobs[] | select(.name != "ci-ok")] | length == $expected and all(.conclusion == "success")' jobs.json \
+            || { jq -r '.jobs[] | "\(.name): \(.conclusion)"' jobs.json; echo "::error::expected $EXPECTED_JOBS successful jobs besides ci-ok"; exit 1; }
