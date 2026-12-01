@@ -135,7 +135,7 @@ func (s *Service) syncAgent(ctx context.Context, reqs []store.Record, terminals 
 			return nil, err
 		}
 	}
-	if view.known && len(remaining) >= 2 {
+	if view.known && len(remaining) > 0 {
 		closed, err := s.finishLabeledHead(ctx, remaining[0], view)
 		if err != nil {
 			return nil, err
@@ -182,7 +182,7 @@ func (s *Service) finishGroup(ctx context.Context, reqs []store.Record, view *ag
 	return nil
 }
 
-// finishLabeledHead closes the head request when its sentence already shows in the terminal while the agent works on later ones.
+// finishLabeledHead closes the head request when its sentence already shows in the terminal while the agent is still working (on a later request, or still writing its reply).
 func (s *Service) finishLabeledHead(ctx context.Context, head store.Record, view *agentView) (bool, error) {
 	t, readable := view.history(ctx, s, *head.Agent)
 	if !readable {

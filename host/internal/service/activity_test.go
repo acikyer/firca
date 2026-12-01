@@ -139,12 +139,16 @@ func TestWorkingAgentKeepsHeadWithoutItsLabel(t *testing.T) {
 	}
 }
 
-func TestSingleStartedRequestCostsNoRead(t *testing.T) {
+func TestWorkingAgentClosesASingleRequestOnItsLabel(t *testing.T) {
 	e := newEnv(t)
-	e.create(queuePage)
-	e.pins(queuePage)
-	if e.fake.Reads != 0 {
-		t.Fatalf("hc read calls = %d, want 0", e.fake.Reads)
+	id := e.create(queuePage)
+	e.fake.setTerminal(0, func(t *fakeTerminal) { t.Status = "working" })
+	if got := e.pinOf(id); got.Status != protocol.StatusStarted || got.Activity != protocol.ActivityWorking {
+		t.Fatalf("before label = %+v", got)
+	}
+	e.fake.ReadText = "● iş\n  " + label(id, "tek iş bitti")
+	if a := e.answerOf(id); a != "tek iş bitti" {
+		t.Fatalf("answer %q", a)
 	}
 }
 
