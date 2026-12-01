@@ -99,4 +99,6 @@ export const tr: Record<MessageKey, string> = {
   "popup.host_missing_title": "Yerel program kurulu değil",
   "popup.host_missing_body": "firca-host'u kurup firca-host install çalıştır.",
   "toast.copied": "Panoya kopyalandı: ajanına yapıştır",
+  "button.copy_prompt": "Panoya kopyala",
+  "toast.copy_failed": "Panoya kopyalanamadı",
 };

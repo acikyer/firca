@@ -4,9 +4,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [
     {
-      name: "svg-text",
+      name: "asset-text",
       transform(_code, id) {
-        if (!id.endsWith(".svg")) return null;
+        if (!id.endsWith(".svg") && !id.endsWith(".css")) return null;
         return `export default ${JSON.stringify(readFileSync(id, "utf8"))};`;
       },
     },

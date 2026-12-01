@@ -1,11 +1,21 @@
 import type { TabMessage } from "./contract";
 import { isLanguagePreference, LANGUAGE_STORAGE_KEY, loadLanguage, setLanguage } from "./i18n";
+import { readPageErrors } from "./errorBridge";
 import { sendToBackground } from "./messaging";
 import { createPageState } from "./pageState";
 import { fetchPagePins } from "./pinPoll";
 import { createPoller } from "./poller";
-import { PINS_VISIBLE_KEY, readPinsVisible } from "./settings";
+import {
+  PINS_VISIBLE_KEY,
+  readAttachErrors,
+  readPinsVisible,
+  readTargetAgent,
+  writeAttachErrors,
+  writeTargetAgent,
+} from "./settings";
 import { handleTabMessage } from "./tabMessages";
+import { loadFonts } from "./ui/fonts";
+import { mountUi } from "./ui";
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -18,11 +28,22 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 async function start(): Promise<void> {
-  await loadLanguage();
+  await Promise.all([loadLanguage(), loadFonts()]);
   const store = createPageState(await readPinsVisible());
   const poller = createPoller({
     isVisible: () => document.visibilityState === "visible",
     fetchPins: () => fetchPagePins(location.href, sendToBackground, store.setPins),
+  });
+
+  mountUi(store, {
+    send: sendToBackground,
+    readTarget: readTargetAgent,
+    writeTarget: writeTargetAgent,
+    readAttachErrors,
+    writeAttachErrors,
+    pageErrors: readPageErrors,
+    copy: copyText,
+    refresh: () => void poller.poll(),
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {

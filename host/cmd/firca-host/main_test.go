@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -119,5 +120,23 @@ func TestServeSurvivesFailingInitialSweep(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "initial sweep failed") || out.Len() == 0 {
 		t.Fatalf("stderr = %q, replies = %d bytes", stderr.String(), out.Len())
+	}
+}
+
+func TestResolveDataDirPrefersOverride(t *testing.T) {
+	fail := func() (string, error) { return "", errors.New("config directory must not be read") }
+	got, err := resolveDataDir("D:/custom", fail)
+	if err != nil || got != "D:/custom" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+}
+
+func TestResolveDataDirFallsBackToConfigDir(t *testing.T) {
+	got, err := resolveDataDir("", func() (string, error) { return "C:/cfg", nil })
+	if err != nil || got != "C:/cfg" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+	if _, err := resolveDataDir("", func() (string, error) { return "", errors.New("no home") }); err == nil {
+		t.Fatal("config directory error was swallowed")
 	}
 }

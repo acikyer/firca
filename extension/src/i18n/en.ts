@@ -97,6 +97,8 @@ export const en = {
   "popup.host_missing_title": "Local program not installed",
   "popup.host_missing_body": "Install firca-host and run firca-host install.",
   "toast.copied": "Copied to clipboard: paste it into your agent",
+  "button.copy_prompt": "Copy to clipboard",
+  "toast.copy_failed": "Could not copy to clipboard",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -1,0 +1,16 @@
+@media (prefers-reduced-motion: reduce) {
+  .frc-hud { animation: none; }
+  .frc-pin[data-state="working"] .disc::after {
+    animation: none;
+    transform: none;
+    border-style: dashed;
+  }
+  .frc-pin.is-entering .disc,
+  .frc-pin:hover .disc,
+  .frc-pin:active .disc { animation: none; transform: none; }
+  .frc-box.is-open { animation: frc-box-fade 120ms ease; }
+  .frc-box.is-closing { animation: frc-box-fade 120ms ease reverse; }
+  .frc-toast.is-entering { animation: none; }
+  .frc-spinner, .frc-progress::after { animation: none; }
+}
+@keyframes frc-box-fade { from { opacity: 0; } to { opacity: 1; } }

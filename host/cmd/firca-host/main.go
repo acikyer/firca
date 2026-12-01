@@ -14,15 +14,23 @@ import (
 var version = "dev"
 
 func main() {
-	dataDir, err := os.UserConfigDir()
+	dataDir, err := resolveDataDir(os.Getenv("FIRCA_DATA_DIR"), os.UserConfigDir)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "firca-host: find config directory:", err)
+		fmt.Fprintln(os.Stderr, "firca-host: find data directory:", err)
 		os.Exit(1)
 	}
 	if err := run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, dataDir); err != nil {
 		fmt.Fprintln(os.Stderr, "firca-host:", err)
 		os.Exit(1)
 	}
+}
+
+// resolveDataDir lets FIRCA_DATA_DIR keep test runs away from the user's real store.
+func resolveDataDir(override string, configDir func() (string, error)) (string, error) {
+	if override != "" {
+		return override, nil
+	}
+	return configDir()
 }
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer, dataDir string) error {
