@@ -51,10 +51,10 @@ describe("loadPopupData", () => {
     expect(await loadPopupData()).toMatchObject({ agentError: "host_missing", agents: [], counts: { pending: 0, started: 0, done: 0 } });
   });
 
-  it("defaults the toggles on and the target to auto, and reads stored values", async () => {
+  it("defaults the toggles, finished pins hidden and the target to auto, and reads stored values", async () => {
     stub();
-    expect(await loadPopupData()).toMatchObject({ pinsVisible: true, attachErrors: true, target: "auto" });
-    stub({ store: { pinsVisible: false, attachErrors: false, targetAgent: "t9" } });
-    expect(await loadPopupData()).toMatchObject({ pinsVisible: false, attachErrors: false, target: "t9" });
+    expect(await loadPopupData()).toMatchObject({ pinsVisible: true, showDone: false, attachErrors: true, target: "auto" });
+    stub({ store: { pinsVisible: false, showDone: true, attachErrors: false, targetAgent: "t9" } });
+    expect(await loadPopupData()).toMatchObject({ pinsVisible: false, showDone: true, attachErrors: false, target: "t9" });
   });
 });

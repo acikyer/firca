@@ -10,6 +10,15 @@ import type { LocalPin, RemotePin } from "./types";
 type OpenRemote = (pin: RemotePin) => void;
 type OpenLocal = (pin: LocalPin) => void;
 
+export const DONE_LINGER_MS = 10_000;
+
+export interface PinVisibility {
+  visible: boolean;
+  modeOpen: boolean;
+  showDone: boolean;
+  keep: HTMLButtonElement | null;
+}
+
 interface PinItem {
   key: string;
   selector: Selector;
@@ -56,6 +65,8 @@ export class PinLayer {
   readonly remotes = new Map<string, RemotePin>();
   readonly read = new Set<string>();
   private readonly known = new Map<string, string>();
+  // When each done pin turned green, or was first seen green after a reload.
+  private readonly doneSince = new Map<string, number>();
 
   constructor(
     private readonly stage: Stage,
@@ -132,7 +143,7 @@ export class PinLayer {
     return first ? Number(first.button.querySelector(".frc-pin-number")?.textContent ?? "1") : null;
   }
 
-  layout(visible: boolean, modeOpen: boolean): void {
+  layout(how: PinVisibility): void {
     const view = this.stage.view();
     const place = (button: HTMLButtonElement, selector: Selector, element: Element | null): void => {
       const live = element?.isConnected ? elementPoint(element, selector, view) : null;
@@ -142,8 +153,10 @@ export class PinLayer {
       button.style.left = `${point.x}px`;
       button.style.top = `${point.y}px`;
     };
+    const now = Date.now();
     for (const remote of this.remotes.values()) {
-      if (!visible && !modeOpen) remote.button.hidden = true;
+      const shown = (how.visible || how.modeOpen) && (how.showDone || remote.button === how.keep || !this.finishedLongAgo(remote.pin, now));
+      if (!shown) remote.button.hidden = true;
       else place(remote.button, remote.selector, findElement(remote.selector));
     }
     for (const local of this.locals.values()) {
@@ -153,15 +166,35 @@ export class PinLayer {
     this.onLaidOut();
   }
 
+  // Milliseconds until the next green pin should disappear, or null when none is waiting.
+  nextDoneExpiry(): number | null {
+    const now = Date.now();
+    let next: number | null = null;
+    for (const since of this.doneSince.values()) {
+      const left = since + DONE_LINGER_MS - now;
+      if (left > 0 && (next === null || left < next)) next = left;
+    }
+    return next;
+  }
+
+  private finishedLongAgo(pin: Pin, now: number): boolean {
+    const since = this.doneSince.get(pin.id);
+    return since !== undefined && now - since >= DONE_LINGER_MS;
+  }
+
   private trackStatuses(pins: readonly Pin[]): string[] {
     const ids = new Set(pins.map((pin) => pin.id));
     for (const id of this.known.keys()) if (!ids.has(id)) this.known.delete(id);
+    for (const id of this.doneSince.keys()) if (!ids.has(id)) this.doneSince.delete(id);
     const finished: string[] = [];
+    const now = Date.now();
     for (const pin of pins) {
       const before = this.known.get(pin.id);
       this.known.set(pin.id, pin.status);
       const wasActive = before === "pending" || before === "started";
       if (wasActive && pin.status === "done" && !this.read.has(pin.id)) finished.push(pin.id);
+      if (pin.status !== "done") this.doneSince.delete(pin.id);
+      else if (!this.doneSince.has(pin.id)) this.doneSince.set(pin.id, now);
     }
     return finished;
   }

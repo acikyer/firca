@@ -9,6 +9,8 @@ import {
   PINS_VISIBLE_KEY,
   readAttachErrors,
   readPinsVisible,
+  readShowDone,
+  SHOW_DONE_KEY,
   readTargetAgent,
   writeAttachErrors,
   writeTargetAgent,
@@ -29,7 +31,8 @@ async function copyText(text: string): Promise<boolean> {
 
 async function start(): Promise<void> {
   await Promise.all([loadLanguage(), loadFonts()]);
-  const store = createPageState(await readPinsVisible());
+  const [pinsVisible, showDone] = await Promise.all([readPinsVisible(), readShowDone()]);
+  const store = createPageState(pinsVisible, showDone);
   const poller = createPoller({
     isVisible: () => document.visibilityState === "visible",
     fetchPins: () => fetchPagePins(location.href, sendToBackground, store.setPins),
@@ -49,6 +52,7 @@ async function start(): Promise<void> {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes[PINS_VISIBLE_KEY]) store.setPinsVisible(changes[PINS_VISIBLE_KEY].newValue !== false);
+    if (changes[SHOW_DONE_KEY]) store.setShowDone(changes[SHOW_DONE_KEY].newValue === true);
     const language = changes[LANGUAGE_STORAGE_KEY]?.newValue;
     if (isLanguagePreference(language)) setLanguage(language);
   });

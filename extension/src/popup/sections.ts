@@ -10,6 +10,7 @@ import { type Connection, effectiveTarget, pinnableAgent, type PopupData } from 
 export interface PopupActions {
   setPicker(open: boolean): Promise<void>;
   setPinsVisible(visible: boolean): Promise<void>;
+  setShowDone(show: boolean): Promise<void>;
   setAttachErrors(enabled: boolean): Promise<void>;
   setTarget(agent: string): Promise<void>;
   pinSite(): Promise<boolean>;
@@ -56,6 +57,8 @@ export function togglesCard(data: PopupData, actions: PopupActions): HTMLElement
     hero,
     el("div", "frc-divider"),
     switchRow(t("popup.show_pins_row"), createSwitch(t("popup.show_pins_row"), data.pinsVisible, actions.setPinsVisible)),
+    el("div", "frc-divider"),
+    switchRow(t("popup.show_done_row"), createSwitch(t("popup.show_done_row"), data.showDone, actions.setShowDone)),
     el("div", "frc-divider"),
     switchRow(t("popup.attach_errors_row"), createSwitch(t("popup.attach_errors_row"), data.attachErrors, actions.setAttachErrors)),
   );

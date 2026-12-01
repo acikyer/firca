@@ -28,6 +28,7 @@ class UiController {
   private readonly ctx: UiContext;
   private sending = false;
   private frame = 0;
+  private doneTimer: ReturnType<typeof setTimeout> | undefined;
   private pickerWas: boolean;
   private pinsWere: unknown;
   private readonly unsubscribe: () => void;
@@ -75,6 +76,7 @@ class UiController {
 
   destroy(): void {
     this.unsubscribe();
+    clearTimeout(this.doneTimer);
     this.picker.destroy();
     window.removeEventListener("scroll", this.redraw, true);
     window.removeEventListener("resize", this.redraw);
@@ -139,10 +141,13 @@ class UiController {
   private draw(): void {
     this.stage.syncHost();
     const state = this.store.get();
-    this.layer.layout(state.pinsVisible, state.pickerOpen);
     const anchor = this.boxes.anchor();
+    this.layer.layout({ visible: state.pinsVisible, modeOpen: state.pickerOpen, showDone: state.showDone, keep: anchor });
     const remoteOpen = [...this.layer.remotes.values()].some((remote) => remote.button === anchor);
     if (!state.pinsVisible && !state.pickerOpen && remoteOpen) this.boxes.close(false);
+    clearTimeout(this.doneTimer);
+    const expiry = state.showDone ? null : this.layer.nextDoneExpiry();
+    if (expiry !== null) this.doneTimer = setTimeout(() => this.schedule(), expiry);
   }
 
   private onState(): void {

@@ -80,6 +80,7 @@ export const tr: Record<MessageKey, string> = {
   "popup.herdr_offline": "Herdr kapalı",
   "popup.pick_row": "Bu sayfada öğe seç",
   "popup.show_pins_row": "Sayfadaki işaretleri göster",
+  "popup.show_done_row": "Tamamlananları göster",
   "popup.attach_errors_row": "Konsol ve ağ hatalarını ekle",
   "popup.count_queued": "Bekliyor",
   "popup.count_working": "Çalışıyor",

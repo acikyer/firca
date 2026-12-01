@@ -6,7 +6,7 @@ import type { PopupData } from "./model";
 const agent: Agent = { address: "t5", app: "omp", status: "idle", name: null, space: "sp1", space_name: "Y", folder: "D:\\p", machine: null, focused: true, local: true };
 const data = (over: Partial<PopupData> = {}): PopupData => ({
   tabId: 3, url: "https://a.test/p", supported: true, picking: false, shortcut: "", counts: { pending: 0, started: 0, done: 1 },
-  agents: [agent], focused: "t5", agentError: null, target: "t5", pinsVisible: true, attachErrors: true, ...over,
+  agents: [agent], focused: "t5", agentError: null, target: "t5", pinsVisible: true, showDone: false, attachErrors: true, ...over,
 });
 
 function stub(reply: unknown = { ok: true }) {
@@ -26,6 +26,15 @@ describe("popup actions", () => {
     await createActions(data(), rerender).setPinsVisible(false);
     expect(set).toHaveBeenCalledWith({ pinsVisible: false });
     expect(tabMessage).toHaveBeenCalledWith(3, { type: "set_visible", visible: false });
+    expect(rerender).toHaveBeenCalledTimes(1);
+  });
+
+  it("stores the finished-pin choice and re-renders", async () => {
+    const { set, tabMessage } = stub();
+    const rerender = vi.fn(async () => undefined);
+    await createActions(data(), rerender).setShowDone(true);
+    expect(set).toHaveBeenCalledWith({ showDone: true });
+    expect(tabMessage).not.toHaveBeenCalled();
     expect(rerender).toHaveBeenCalledTimes(1);
   });
 

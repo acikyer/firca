@@ -15,6 +15,7 @@ export interface PopupData {
   agentError: ErrorCode | null;
   target: string;
   pinsVisible: boolean;
+  showDone: boolean;
   attachErrors: boolean;
 }
 
