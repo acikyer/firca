@@ -125,6 +125,17 @@ func TestRunReportsMissingBinary(t *testing.T) {
 	}
 }
 
+func TestRunStopsWhenParentContextEnds(t *testing.T) {
+	t.Setenv(helperEnv, "sleep")
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	started := time.Now()
+	out := run(ctx, os.Args[0], []string{"-test.run=TestHelperProcess", "--"}, 20*time.Second)
+	if elapsed := time.Since(started); elapsed > 2*time.Second || out.Code == 0 {
+		t.Fatalf("run ignored the parent context: elapsed %v, output %+v", elapsed, out)
+	}
+}
+
 func TestHCTimeoutIsLongerOnlyForSend(t *testing.T) {
 	if hcTimeout([]string{"send", "--json"}) != sendTimeout || hcTimeout([]string{"ls"}) != defaultTimeout || hcTimeout(nil) != defaultTimeout {
 		t.Fatal("unexpected hc timeouts")

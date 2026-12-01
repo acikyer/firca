@@ -3,6 +3,7 @@ package service
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/acikyer/firca/host/internal/protocol"
 )
@@ -220,5 +221,29 @@ func TestPromptNamesAnAttachmentWithoutUsableNameEk(t *testing.T) {
 	_, text := splitSent(e.fake.sent()[0])
 	if !strings.Contains(text, "- Ek (ek, text/plain): ") {
 		t.Fatalf("prompt = %q", text)
+	}
+}
+
+func TestCreateFallsBackToClipboardWhenDeliveryExceedsTheTimeout(t *testing.T) {
+	e := newEnv(t)
+	e.svc.deliveryTimeout = 50 * time.Millisecond
+	e.fake.BlockSend = true
+	start := time.Now()
+	got := decodeInto[protocol.RequestCreatedPayload](t, e.call(protocol.TypeCreateRequest, payload("https://a.io/p", "n")))
+	if elapsed := time.Since(start); elapsed > 5*time.Second {
+		t.Fatalf("delivery ran %v past the timeout", elapsed)
+	}
+	if got.Status != protocol.StatusUndelivered || got.Agent != nil || got.Prompt == "" {
+		t.Fatalf("payload = %+v", got)
+	}
+	pins := e.pins("https://a.io/p")
+	if len(pins.Pins) != 1 || pins.Pins[0].Status != protocol.StatusUndelivered {
+		t.Fatalf("pins = %+v", pins)
+	}
+}
+
+func TestDeliveryTimeoutLeavesTheExtensionAMargin(t *testing.T) {
+	if DeliveryTimeout != 50*time.Second {
+		t.Fatalf("DeliveryTimeout = %v", DeliveryTimeout)
 	}
 }

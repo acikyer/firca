@@ -1,4 +1,5 @@
 export const HOST_NAME = "dev.acikyer.firca";
+export const DEFAULT_TIMEOUT_MS = 10_000;
 
 export interface HostResponse {
   type: string;
@@ -10,9 +11,22 @@ export interface PongPayload {
   version: string;
 }
 
+export interface HostClient {
+  request(type: string, payload?: unknown, timeoutMs?: number): Promise<HostResponse>;
+}
+
+// The host is missing, crashed or did not answer in time: the extension, not the host, produced it.
+export class TransportError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "TransportError";
+  }
+}
+
 interface Pending {
   resolve: (response: HostResponse) => void;
   reject: (error: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
 }
 
 function isHostResponse(value: unknown): value is HostResponse {
@@ -21,26 +35,25 @@ function isHostResponse(value: unknown): value is HostResponse {
   return typeof candidate.type === "string" && typeof candidate.id === "string";
 }
 
-export class NativeClient {
-  private readonly port: chrome.runtime.Port;
+export class NativeClient implements HostClient {
+  private port: chrome.runtime.Port | null = null;
   private readonly pending = new Map<string, Pending>();
   private nextId = 1;
 
-  constructor(connect: (name: string) => chrome.runtime.Port = chrome.runtime.connectNative) {
-    this.port = connect(HOST_NAME);
-    this.port.onMessage.addListener((message: unknown) => this.handleMessage(message));
-    this.port.onDisconnect.addListener(() => this.handleDisconnect());
-  }
+  constructor(private readonly connect: (name: string) => chrome.runtime.Port = (name) => chrome.runtime.connectNative(name)) {}
 
-  request(type: string, payload?: unknown): Promise<HostResponse> {
+  request(type: string, payload?: unknown, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<HostResponse> {
     const id = String(this.nextId++);
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      try {
-        this.port.postMessage({ type, id, payload });
-      } catch (error) {
+      const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(error instanceof Error ? error : new Error(String(error)));
+        reject(new TransportError(`host did not answer ${type} within ${timeoutMs} ms`));
+      }, timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      try {
+        this.ensurePort().postMessage({ type, id, payload });
+      } catch (error) {
+        this.settle(id)?.reject(new TransportError(error instanceof Error ? error.message : String(error)));
       }
     });
   }
@@ -57,17 +70,32 @@ export class NativeClient {
     return { version: payload.version };
   }
 
-  private handleMessage(message: unknown): void {
-    if (!isHostResponse(message)) return;
-    const entry = this.pending.get(message.id);
-    if (!entry) return;
-    this.pending.delete(message.id);
-    entry.resolve(message);
+  private ensurePort(): chrome.runtime.Port {
+    if (this.port) return this.port;
+    const port = this.connect(HOST_NAME);
+    port.onMessage.addListener((message: unknown) => this.handleMessage(message));
+    port.onDisconnect.addListener(() => this.handleDisconnect(port));
+    this.port = port;
+    return port;
   }
 
-  private handleDisconnect(): void {
+  private settle(id: string): Pending | undefined {
+    const entry = this.pending.get(id);
+    if (!entry) return undefined;
+    clearTimeout(entry.timer);
+    this.pending.delete(id);
+    return entry;
+  }
+
+  private handleMessage(message: unknown): void {
+    if (!isHostResponse(message)) return;
+    this.settle(message.id)?.resolve(message);
+  }
+
+  private handleDisconnect(port: chrome.runtime.Port): void {
+    if (this.port !== port) return;
     const reason = chrome.runtime.lastError?.message ?? "native host disconnected";
-    for (const entry of this.pending.values()) entry.reject(new Error(reason));
-    this.pending.clear();
+    this.port = null;
+    for (const id of [...this.pending.keys()]) this.settle(id)?.reject(new TransportError(reason));
   }
 }
