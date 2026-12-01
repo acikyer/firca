@@ -9,21 +9,25 @@ import (
 	"strings"
 
 	"github.com/acikyer/firca/host/internal/install"
-	"github.com/acikyer/firca/host/internal/protocol"
 )
 
 var version = "dev"
 
 func main() {
-	if err := run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr); err != nil {
+	dataDir, err := os.UserConfigDir()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "firca-host: find config directory:", err)
+		os.Exit(1)
+	}
+	if err := run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, dataDir); err != nil {
 		fmt.Fprintln(os.Stderr, "firca-host:", err)
 		os.Exit(1)
 	}
 }
 
-func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer, dataDir string) error {
 	if len(args) == 0 || strings.HasPrefix(args[0], "chrome-extension://") {
-		return protocol.Serve(stdin, stdout, version)
+		return serve(stdin, stdout, stderr, dataDir)
 	}
 	switch args[0] {
 	case "version":
