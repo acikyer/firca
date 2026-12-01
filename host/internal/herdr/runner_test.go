@@ -4,6 +4,8 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -142,6 +144,71 @@ func TestHCTimeoutIsLongerOnlyForSend(t *testing.T) {
 	}
 	if sendTimeout != 20*time.Second || defaultTimeout != 8*time.Second {
 		t.Fatal("timeouts differ from the legacy values")
+	}
+}
+
+// writeCommand makes an executable stub at path.
+func writeCommand(t *testing.T, path string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("#!/bin/sh\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(path, 0o700); err != nil { // #nosec G302 -- a test stub must be executable
+		t.Fatal(err)
+	}
+}
+
+func useHome(t *testing.T) string {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	return home
+}
+
+func TestBinaryFallsBackToTheHerdrLinkFolderOutsideWindows(t *testing.T) {
+	home := useHome(t)
+	t.Setenv("PATH", t.TempDir())
+	if got := Binary("hc"); got != "hc" {
+		t.Fatalf("missing everywhere = %q", got)
+	}
+	bin := filepath.Join(home, ".local", "bin")
+	if err := os.MkdirAll(filepath.Join(bin, "herdr-app"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bin, "hc"), []byte("#!/bin/sh\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := Binary("hc"); got != "hc" {
+		t.Fatalf("a file without the execute bit is not a command: %q", got)
+	}
+	writeCommand(t, filepath.Join(bin, "hc"))
+	want := filepath.Join(bin, "hc")
+	if runtime.GOOS == "windows" {
+		want = "hc"
+	}
+	if got := Binary("hc"); got != want {
+		t.Fatalf("linked hc = %q, want %q", got, want)
+	}
+	if got := Binary("herdr-app"); got != "herdr-app" {
+		t.Fatalf("a folder is not a command: %q", got)
+	}
+}
+
+func TestBinaryPrefersPath(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("PATH lookup needs an executable extension on Windows")
+	}
+	home, dir := useHome(t), t.TempDir()
+	t.Setenv("PATH", dir)
+	onPath := filepath.Join(dir, "hc")
+	writeCommand(t, onPath)
+	writeCommand(t, filepath.Join(home, ".local", "bin", "hc"))
+	if got := Binary("hc"); got != onPath {
+		t.Fatalf("got %q, want the PATH copy %q", got, onPath)
 	}
 }
 

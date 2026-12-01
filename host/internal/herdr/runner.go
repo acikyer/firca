@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"time"
 )
 
@@ -35,8 +38,26 @@ type ExecRunner struct {
 	HCBin       string
 }
 
-// NewExecRunner uses herdr-app and hc from PATH.
-func NewExecRunner() ExecRunner { return ExecRunner{HerdrAppBin: "herdr-app", HCBin: "hc"} }
+// NewExecRunner uses herdr-app and hc from PATH, else from the folder Herdr's installer links them into.
+func NewExecRunner() ExecRunner {
+	return ExecRunner{HerdrAppBin: Binary("herdr-app"), HCBin: Binary("hc")}
+}
+
+// Binary finds a Herdr command on PATH, else in ~/.local/bin, which a browser's bare PATH lacks on macOS and Linux.
+func Binary(name string) string {
+	if path, err := exec.LookPath(name); err == nil {
+		return path
+	}
+	home, err := os.UserHomeDir()
+	if runtime.GOOS == "windows" || err != nil {
+		return name
+	}
+	candidate := filepath.Join(home, ".local", "bin", name)
+	if info, err := os.Stat(candidate); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
+		return candidate
+	}
+	return name
+}
 
 // HerdrApp runs herdr-app with the default timeout.
 func (r ExecRunner) HerdrApp(ctx context.Context, args []string) Output {

@@ -6,6 +6,7 @@ import (
 	"runtime"
 
 	"github.com/acikyer/firca/host/internal/browsers"
+	"github.com/acikyer/firca/host/internal/herdr"
 )
 
 func goos() string { return runtime.GOOS }
@@ -16,7 +17,7 @@ func pathExists(path string) bool {
 }
 
 func hasHerdr() bool {
-	_, err := exec.LookPath("hc")
+	_, err := exec.LookPath(herdr.Binary("hc"))
 	return err == nil
 }
 
