@@ -193,6 +193,16 @@ describe("route: errors", () => {
     expect(await route(h.deps, { type: "list_agents" }, sender)).toEqual({ ok: false, error: "connection" });
   });
 
+  it("maps a missing native host to host_missing", async () => {
+    const h = harness(() => new TransportError("Specified native messaging host not found.", true));
+    expect(await route(h.deps, { type: "ping" }, sender)).toEqual({ ok: false, error: "host_missing" });
+  });
+
+  it("returns the host version for ping", async () => {
+    const h = harness(() => ok("pong", { version: "1.4.0" }));
+    expect(await route(h.deps, { type: "ping" }, sender)).toEqual({ ok: true, version: "1.4.0" });
+  });
+
   it("treats a wrong reply type as a server error", async () => {
     const h = harness(() => ok("pong", {}));
     expect(await route(h.deps, { type: "list_rules" }, sender)).toEqual({ ok: false, error: "server" });

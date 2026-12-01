@@ -1,4 +1,6 @@
 export const HOST_NAME = "dev.acikyer.firca";
+// Texts from Chromium native_message_host.cc (kNotFoundError, kForbiddenError, kFailedToStartError); each needs a reinstall.
+const HOST_MISSING_PATTERN = /native messaging host (?:not found|is forbidden)|failed to start native messaging host/i;
 export const DEFAULT_TIMEOUT_MS = 10_000;
 
 export interface HostResponse {
@@ -17,7 +19,10 @@ export interface HostClient {
 
 // The host is missing, crashed or did not answer in time: the extension, not the host, produced it.
 export class TransportError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly hostMissing = false,
+  ) {
     super(message);
     this.name = "TransportError";
   }
@@ -96,6 +101,7 @@ export class NativeClient implements HostClient {
     if (this.port !== port) return;
     const reason = chrome.runtime.lastError?.message ?? "native host disconnected";
     this.port = null;
-    for (const id of [...this.pending.keys()]) this.settle(id)?.reject(new TransportError(reason));
+    const missing = HOST_MISSING_PATTERN.test(reason);
+    for (const id of [...this.pending.keys()]) this.settle(id)?.reject(new TransportError(reason, missing));
   }
 }

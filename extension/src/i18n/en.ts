@@ -79,7 +79,6 @@ export const en = {
   "popup.count_working": "Working",
   "popup.count_done": "Done",
   "popup.target_agent": "Target agent",
-  "popup.target_auto": "Auto (focused / site rule)",
   "popup.pin_site": "Pin to this site",
   "popup.clear_done": "Clear done",
   "popup.open_in_herdr": "Open in Herdr",
@@ -99,6 +98,13 @@ export const en = {
   "toast.copied": "Copied to clipboard: paste it into your agent",
   "button.copy_prompt": "Copy to clipboard",
   "toast.copy_failed": "Could not copy to clipboard",
+  "popup.host_missing_link": "Installation guide",
+  "popup.action_failed": "Failed",
+  "settings.host_unreachable": "The local program is not responding.",
+  "settings.host_title": "Local program",
+  "settings.host_running": "Running · version {version}",
+  "settings.rules_failed": "Site rules could not be loaded.",
+  "settings.rule_remove_failed": "The rule could not be removed.",
 } as const;
 
 export type MessageKey = keyof typeof en;

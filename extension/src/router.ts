@@ -118,6 +118,8 @@ async function dispatch(deps: RouterDeps, message: ExtMessage, sender: Sender): 
       return call("stop_request", "request_stopped", { id: message.id });
     case "list_rules":
       return call<{ rules: SiteRule[] }>("list_rules", "rules");
+    case "ping":
+      return call<{ version: string }>("ping", "pong");
     case "delete_rule":
       return call("delete_rule", "rule_deleted", { id: message.id });
   }

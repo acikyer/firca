@@ -14,6 +14,10 @@ export async function readPinsVisible(): Promise<boolean> {
   return (await chrome.storage.local.get(PINS_VISIBLE_KEY))[PINS_VISIBLE_KEY] !== false;
 }
 
+export async function writePinsVisible(visible: boolean): Promise<void> {
+  await chrome.storage.local.set({ [PINS_VISIBLE_KEY]: visible });
+}
+
 export async function writeTargetAgent(agent: string): Promise<void> {
   await chrome.storage.local.set({ [TARGET_AGENT_KEY]: agent });
 }

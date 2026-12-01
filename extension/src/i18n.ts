@@ -28,9 +28,18 @@ export function currentLanguage(): Language {
   return active;
 }
 
-export async function loadLanguage(): Promise<Language> {
+export async function readLanguagePreference(): Promise<LanguagePreference> {
   const stored = (await chrome.storage.local.get(LANGUAGE_STORAGE_KEY))[LANGUAGE_STORAGE_KEY];
-  return setLanguage(isLanguagePreference(stored) ? stored : "auto");
+  return isLanguagePreference(stored) ? stored : "auto";
+}
+
+export async function writeLanguagePreference(preference: LanguagePreference): Promise<Language> {
+  await chrome.storage.local.set({ [LANGUAGE_STORAGE_KEY]: preference });
+  return setLanguage(preference);
+}
+
+export async function loadLanguage(): Promise<Language> {
+  return setLanguage(await readLanguagePreference());
 }
 
 export function t(key: MessageKey, vars: Record<string, string | number> = {}): string {

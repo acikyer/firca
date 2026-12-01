@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { cp, mkdir, rm } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 
 const out = new URL("../dist/", import.meta.url);
 const common = { bundle: true, target: "chrome120", outdir: "dist", loader: { ".svg": "text", ".css": "text" } };
@@ -12,6 +12,15 @@ await build({
   entryPoints: { errorCapture: "src/errorCapture.ts", content: "src/content.ts" },
   format: "iife",
 });
+await build({
+  ...common,
+  entryPoints: { popup: "src/popup/popup.ts", options: "src/options/options.ts" },
+  format: "iife",
+});
+const pageStyles = await Promise.all(["base", "box"].map((name) => readFile(`src/ui/css/${name}.css`, "utf8")));
+await writeFile("dist/pages.css", [...pageStyles, await readFile("src/pages/pages.css", "utf8")].join("\n"));
+await cp("src/popup/popup.html", "dist/popup.html");
+await cp("src/options/options.html", "dist/options.html");
 await cp("src/manifest.json", "dist/manifest.json");
 await cp("src/_locales", "dist/_locales", { recursive: true });
 await cp("src/icons", "dist/icons", { recursive: true });

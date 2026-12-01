@@ -29,6 +29,7 @@ const ERROR_TEXT: Record<ErrorCode, MessageKey> = {
   agent_not_started: "error.agent_not_started",
   capture_failed: "error.send_failed",
   attachment: "error.attachment_failed",
+  host_missing: "popup.host_missing_title",
 };
 
 export function errorText(code: ErrorCode): string {

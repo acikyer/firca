@@ -103,6 +103,34 @@ describe("NativeClient", () => {
     expect((await retry).type).toBe("r");
   });
 
+  it("flags an unregistered native host as missing", async () => {
+    vi.stubGlobal("chrome", { runtime: { lastError: { message: "Specified native messaging host not found." } } });
+    const fake = fakePort();
+    const lost = new NativeClient(() => fake.port).request("ping");
+    fake.disconnect();
+    await expect(lost).rejects.toMatchObject({ hostMissing: true });
+  });
+
+  // Texts from Chromium native_message_host.cc (kNotFoundError, kForbiddenError, kFailedToStartError); each needs a reinstall.
+  it.each(["Access to the specified native messaging host is forbidden.", "Failed to start native messaging host."])(
+    "flags \"%s\" as a host that needs reinstalling",
+    async (message) => {
+      vi.stubGlobal("chrome", { runtime: { lastError: { message } } });
+      const fake = fakePort();
+      const lost = new NativeClient(() => fake.port).request("ping");
+      fake.disconnect();
+      await expect(lost).rejects.toMatchObject({ hostMissing: true });
+    },
+  );
+
+  it("does not flag an ordinary disconnect as a missing host", async () => {
+    vi.stubGlobal("chrome", { runtime: { lastError: { message: "native host has exited" } } });
+    const fake = fakePort();
+    const lost = new NativeClient(() => fake.port).request("ping");
+    fake.disconnect();
+    await expect(lost).rejects.toMatchObject({ hostMissing: false });
+  });
+
   it("ignores a late disconnect of a replaced port", async () => {
     vi.stubGlobal("chrome", { runtime: { lastError: undefined } });
     const first = fakePort();
