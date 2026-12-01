@@ -56,9 +56,12 @@ export interface WireFile {
 
 export type Status = "pending" | "started" | "done" | "undelivered";
 
+export type Activity = "queued" | "blocked" | "working";
+
 export interface Pin {
   id: string;
   status: Status;
+  activity?: Activity;
   agent: string | null;
   agent_app: string | null;
   answer: string | null;

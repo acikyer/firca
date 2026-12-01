@@ -10,11 +10,16 @@ type Delivery struct {
 }
 
 func (s *Store) update(id string, apply func(r *Record)) (Record, error) {
+	return s.updateWhere(id, false, apply)
+}
+
+// updateWhere applies a change to a request; archived ones only when includeArchived is set.
+func (s *Store) updateWhere(id string, includeArchived bool, apply func(r *Record)) (Record, error) {
 	var out Record
 	err := s.transact(func(d *data) (bool, error) {
 		for i := range d.Requests {
 			r := &d.Requests[i]
-			if r.ID == id && !r.Archived {
+			if r.ID == id && (includeArchived || !r.Archived) {
 				apply(r)
 				r.LastActivity = s.nowMillis()
 				out = *r
@@ -71,10 +76,10 @@ func (s *Store) Discard(id string) error {
 	return s.removeRequestFiles([]string{id})
 }
 
-// Finish marks a started request done, keeps an existing answer and deletes its files.
+// Finish marks a started request done, keeps an existing answer and deletes its files; a request the user removed meanwhile stays archived.
 func (s *Store) Finish(id, answer string) error {
 	finished := false
-	_, err := s.update(id, func(r *Record) {
+	_, err := s.updateWhere(id, true, func(r *Record) {
 		if r.Status != protocol.StatusStarted {
 			return
 		}

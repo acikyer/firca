@@ -8,9 +8,11 @@ import (
 )
 
 const (
-	summaryReadLines = "18"
-	summaryMaxLines  = 5
-	summaryMaxUnits  = 420
+	// labelReadLines only serves the labeled-sentence search; the plain tail keeps the old 18-line read.
+	labelReadLines  = "400"
+	tailReadLines   = "18"
+	summaryMaxLines = 5
+	summaryMaxUnits = 420
 )
 
 const decorationRunes = "─━═-╭╰│┌└>❯π"
@@ -51,9 +53,9 @@ func stripANSI(raw string) string {
 	return b.String()
 }
 
-// Summary returns the last meaningful terminal lines of an agent, or "" when there are none.
-func (c *Client) Summary(ctx context.Context, address string) string {
-	out := c.Runner.HC(ctx, []string{"read", address, "--lines", summaryReadLines})
+// Tail returns the last meaningful terminal lines of an agent (history window of 18 lines), or "" when there are none.
+func (c *Client) Tail(ctx context.Context, address string) string {
+	out := c.Runner.HC(ctx, []string{"read", address, "--lines", tailReadLines})
 	if out.Code != 0 || jstext.Trim(out.Stdout) == "" {
 		return ""
 	}
@@ -68,6 +70,16 @@ func (c *Client) Summary(ctx context.Context, address string) string {
 		kept = kept[len(kept)-summaryMaxLines:]
 	}
 	return jstext.Clip(strings.Join(kept, "\n"), summaryMaxUnits)
+}
+
+// Summary returns the sentence the agent wrote after label, else the plain tail.
+func (c *Client) Summary(ctx context.Context, address, label string) string {
+	if t, ok := c.Transcript(ctx, address); ok {
+		if sentence, found := t.Labeled(label); found {
+			return sentence
+		}
+	}
+	return c.Tail(ctx, address)
 }
 
 // Finished reports whether a started request on this terminal is over.

@@ -73,41 +73,6 @@ func (s *Service) deliver(parent context.Context, rec store.Record) (protocol.Re
 	return protocol.RequestCreatedPayload{ID: done.ID, Status: done.Status, Agent: done.Agent, AgentApp: done.AgentApp}, nil
 }
 
-// syncStarted closes the started requests of a page whose agent finished its turn.
-func (s *Service) syncStarted(ctx context.Context, page string) error {
-	records, err := s.store.Pins(page)
-	if err != nil {
-		return err
-	}
-	var started []store.Record
-	for _, r := range records {
-		if r.Status == protocol.StatusStarted && r.Agent != nil {
-			started = append(started, r)
-		}
-	}
-	if len(started) == 0 {
-		return nil
-	}
-	terminals := s.agents.Terminals(ctx)
-	if terminals == nil {
-		return nil
-	}
-	for _, r := range started {
-		term, ok := terminals.Get(*r.Agent)
-		if !ok || !herdr.Finished(term, r.TargetTurn) {
-			continue
-		}
-		answer := s.agents.Summary(ctx, *r.Agent)
-		if answer == "" {
-			answer = *r.Agent + " tamamladı"
-		}
-		if err := s.store.Finish(r.ID, answer); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // fillAgentApps shows the live app of pins that never recorded one; the record itself stays untouched.
 func (s *Service) fillAgentApps(ctx context.Context, records []store.Record) {
 	missing := false

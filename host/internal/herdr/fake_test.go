@@ -3,6 +3,8 @@ package herdr
 import (
 	"context"
 	"encoding/json"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -31,6 +33,7 @@ type fakeHerdr struct {
 	InterruptError *Output
 	Started        []bool
 	ReadText       string
+	ReadArgs       []string
 	Interrupt      string
 	Sent           []string
 	Interrupted    []string
@@ -142,7 +145,8 @@ func (f *fakeHerdr) HC(_ context.Context, args []string) Output {
 		}
 		return Output{Stdout: mustJSON(map[string]any{"terminals": terms})}
 	case "read":
-		return Output{Stdout: f.ReadText}
+		f.ReadArgs = args
+		return Output{Stdout: lastLines(f.ReadText, args)}
 	case "interrupt":
 		if f.InterruptError != nil {
 			return *f.InterruptError
@@ -198,4 +202,22 @@ func (f *fakeHerdr) setAgent(i int, mutate func(a *fakeAgent)) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	mutate(&f.Agents[i])
+}
+
+// lastLines mimics hc read --lines N: only the last N lines of the history are returned.
+func lastLines(text string, args []string) string {
+	for i, a := range args {
+		if a != "--lines" || i+1 >= len(args) {
+			continue
+		}
+		n, err := strconv.Atoi(args[i+1])
+		if err != nil {
+			panic(err)
+		}
+		lines := strings.Split(text, "\n")
+		if len(lines) > n {
+			return strings.Join(lines[len(lines)-n:], "\n")
+		}
+	}
+	return text
 }

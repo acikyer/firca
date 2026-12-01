@@ -16,11 +16,18 @@ interface PinItem {
   note: string;
 }
 
-const LABELS = { pending: "pin.aria_draft", working: "pin.aria_working", failed: "pin.aria_draft", done: "pin.aria_done" } as const;
+const LABELS = {
+  pending: "pin.aria_draft",
+  queued: "pin.aria_queued",
+  blocked: "pin.aria_blocked",
+  working: "pin.aria_working",
+  failed: "pin.aria_draft",
+  done: "pin.aria_done",
+} as const;
 
 function remoteLook(remote: RemotePin, number: number, unread: boolean): PinLook {
   const { pin } = remote;
-  const state = pinState(pin.status);
+  const state = pinState(pin.status, pin.activity);
   let label = t(unread ? "pin.aria_done_unread" : LABELS[state], { n: number });
   if (state === "failed") label = `${label}. ${t("status.failed")}`;
   const app = pin.agent_app ? ` (${pin.agent_app})` : "";

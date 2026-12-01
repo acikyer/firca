@@ -55,6 +55,21 @@ func (s *Store) Pins(page string) ([]Record, error) {
 	return out, err
 }
 
+// StartedRequests returns the started requests of every page that have an agent, removed ones included because the agent still works on them, ordered by creation time then id.
+func (s *Store) StartedRequests() ([]Record, error) {
+	var out []Record
+	err := s.transact(func(d *data) (bool, error) {
+		for _, r := range d.Requests {
+			if r.Status == protocol.StatusStarted && r.Agent != nil {
+				out = append(out, r)
+			}
+		}
+		slices.SortStableFunc(out, comparePins)
+		return false, nil
+	})
+	return out, err
+}
+
 func comparePins(a, b Record) int {
 	return cmp.Or(cmp.Compare(a.CreatedAt, b.CreatedAt), strings.Compare(a.ID, b.ID))
 }

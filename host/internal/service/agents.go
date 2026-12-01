@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/acikyer/firca/host/internal/jstext"
+	"github.com/acikyer/firca/host/internal/prompt"
 	"github.com/acikyer/firca/host/internal/protocol"
 	"github.com/acikyer/firca/host/internal/validate"
 )
@@ -53,7 +54,14 @@ func (s *Service) stopRequest(ctx context.Context, req protocol.Request) (protoc
 	if rec.Status != protocol.StatusStarted {
 		return reply(false, rec.Status)
 	}
-	result, err := s.agents.Stop(ctx, *rec.Agent, rec.TargetTurn)
+	head, err := s.isQueueHead(rec)
+	if err != nil {
+		return protocol.Response{}, err
+	}
+	if !head {
+		return reply(false, rec.Status)
+	}
+	result, err := s.agents.Stop(ctx, *rec.Agent, prompt.SummaryLabel(rec.ID), rec.TargetTurn)
 	if err != nil {
 		return protocol.Response{}, herdrFailure(err)
 	}
