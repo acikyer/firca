@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/acikyer/firca/host/internal/herdr"
 	"github.com/acikyer/firca/host/internal/nativemsg"
 	"github.com/acikyer/firca/host/internal/protocol"
 	"github.com/acikyer/firca/host/internal/store"
@@ -38,19 +39,21 @@ type env struct {
 	t     *testing.T
 	dir   string
 	clock *clock
+	fake  *fakeRunner
 	st    *store.Store
 	svc   *Service
 }
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
+	fake := newFakeRunner()
 	c := &clock{t: time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)}
 	dir := t.TempDir()
 	st, err := store.Open(dir, c.now, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &env{t: t, dir: dir, clock: c, st: st, svc: New(st, "dev")}
+	return &env{t: t, dir: dir, clock: c, fake: fake, st: st, svc: New(st, herdr.NewClient(fake), "dev")}
 }
 
 type reply struct {
@@ -128,7 +131,7 @@ func (e *env) create(url string) string {
 		e.t.Fatalf("create reply = %s %s", r.Type, r.Payload)
 	}
 	created := decodeInto[protocol.RequestCreatedPayload](e.t, r)
-	if created.Status != protocol.StatusPending {
+	if created.Status != protocol.StatusStarted {
 		e.t.Fatalf("status = %s", created.Status)
 	}
 	return created.ID
@@ -183,10 +186,10 @@ func TestCreateThenListPins(t *testing.T) {
 	id := e.create("https://a.io/p?x=1#top")
 	e.create("https://a.io/other")
 	got := e.pins("https://a.io/p?y=2")
-	if len(got.Pins) != 1 || got.Pins[0].ID != id || got.Pins[0].Status != protocol.StatusPending {
+	if len(got.Pins) != 1 || got.Pins[0].ID != id || got.Pins[0].Status != protocol.StatusStarted {
 		t.Fatalf("pins = %+v", got)
 	}
-	if got.Counts != (protocol.Counts{Pending: 1}) {
+	if got.Counts != (protocol.Counts{Started: 1}) {
 		t.Fatalf("counts = %+v", got.Counts)
 	}
 	if n := e.fileCount(id); n != 3 {
@@ -252,9 +255,10 @@ func TestClearDoneOnlyArchivesDonePinsOfThePage(t *testing.T) {
 
 func TestCountsSeparateStates(t *testing.T) {
 	e := newEnv(t)
-	started, done := e.create("https://a.io/p"), e.create("https://a.io/p")
 	e.create("https://a.io/p")
-	e.setStatus(started, protocol.StatusStarted)
+	done := e.create("https://a.io/p")
+	pending := e.create("https://a.io/p")
+	e.setStatus(pending, protocol.StatusPending)
 	e.setStatus(done, protocol.StatusDone)
 	if got := e.pins("https://a.io/p").Counts; got != (protocol.Counts{Pending: 1, Started: 1, Done: 1}) {
 		t.Fatalf("counts = %+v", got)
@@ -296,6 +300,7 @@ func TestRules(t *testing.T) {
 func TestSweepRemovesRecordsAfter24HoursOfInactivity(t *testing.T) {
 	e := newEnv(t)
 	old := e.create("https://a.io/p")
+	e.setStatus(old, protocol.StatusDone)
 	e.clock.advance(23 * time.Hour)
 	fresh := e.create("https://a.io/p")
 	e.clock.advance(time.Hour + time.Second)
@@ -314,7 +319,7 @@ func TestSweepRemovesRecordsAfter24HoursOfInactivity(t *testing.T) {
 
 func TestSweepKeepsRecordAtExactlyTheLimit(t *testing.T) {
 	e := newEnv(t)
-	e.create("https://a.io/p")
+	e.setStatus(e.create("https://a.io/p"), protocol.StatusDone)
 	e.clock.advance(24 * time.Hour)
 	if n, err := e.st.Sweep(); err != nil || n != 0 {
 		t.Fatalf("swept %d, err %v", n, err)
@@ -364,7 +369,7 @@ func TestConcurrentWritersFromSeparateProcessesLoseNothing(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			svc := New(st, "dev")
+			svc := New(st, herdr.NewClient(newFakeRunner()), "dev")
 			for i := 0; i < each; i++ {
 				body, err := json.Marshal(map[string]any{"type": protocol.TypeCreateRequest, "id": "x", "payload": payload("https://a.io/p", "n")})
 				if err != nil {

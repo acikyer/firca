@@ -1,0 +1,66 @@
+{
+  "id": "11111111-1111-4111-8111-111111111111",
+  "meta": {
+    "url": "https://app.example.com/fatura",
+    "title": "Fatura",
+    "note": "  Düğmenin rengi yanlış.  ",
+    "selector": {
+      "css": "#kaydet",
+      "xpath": "//*[@id=\"kaydet\"]",
+      "text": "Kaydet",
+      "tag": "button",
+      "name": "Kaydet",
+      "path": [
+        "form",
+        "button.kaydet"
+      ]
+    },
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_pixel_ratio": 1.25,
+      "scroll_x": 0,
+      "scroll_y": 0
+    },
+    "extra_items": [
+      {
+        "note": "  Bunu da düzelt  ",
+        "selector": {
+          "xpath": "//*[@id=\"kaydet\"]",
+          "text": "Vazgeç",
+          "tag": "a",
+          "name": "Vazgeç",
+          "path": [
+            "nav",
+            "a"
+          ]
+        }
+      },
+      {
+        "selector": {
+          "css": "#kaydet",
+          "xpath": "/html/body",
+          "tag": "area",
+          "name": "Seçili alan",
+          "path": [
+            "Seçili alan › 300x200"
+          ]
+        }
+      }
+    ]
+  },
+  "files": [
+    {
+      "kind": "screenshot",
+      "name": "ekran.png",
+      "mime": "image/png",
+      "path": "/data/files/r1/screenshot/a.png"
+    },
+    {
+      "kind": "crop",
+      "name": "kirpma.png",
+      "mime": "image/png",
+      "path": "/data/files/r1/crop/b.png"
+    }
+  ]
+}

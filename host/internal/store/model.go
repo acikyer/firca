@@ -27,6 +27,7 @@ type Record struct {
 	Agent        *string              `json:"agent,omitempty"`
 	AgentApp     *string              `json:"agent_app,omitempty"`
 	Answer       *string              `json:"answer,omitempty"`
+	TargetTurn   *int                 `json:"target_turn,omitempty"`
 	Meta         protocol.RequestMeta `json:"meta"`
 	Files        []StoredFile         `json:"files,omitempty"`
 	CreatedAt    int64                `json:"created_at"`

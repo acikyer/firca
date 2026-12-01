@@ -1,0 +1,44 @@
+{
+  "id": "33333333-3333-4333-8333-333333333333",
+  "meta": {
+    "url": "https://app.example.com/fatura",
+    "title": "Fatura",
+    "note": "  Düğmenin rengi yanlış.  ",
+    "selector": {
+      "css": "#kaydet",
+      "xpath": "//*[@id=\"kaydet\"]",
+      "text": "Kaydet",
+      "tag": "button",
+      "name": "Kaydet",
+      "path": [
+        "form",
+        "button.kaydet"
+      ]
+    },
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_pixel_ratio": 1.25,
+      "scroll_x": 0,
+      "scroll_y": 0
+    },
+    "errors": [
+      "2 sn önce [error] TypeError: x is undefined",
+      "5 sn önce [http 500] GET /api"
+    ]
+  },
+  "files": [
+    {
+      "kind": "screenshot",
+      "name": "ekran.png",
+      "mime": "image/png",
+      "path": "/data/files/r1/screenshot/a.png"
+    },
+    {
+      "kind": "crop",
+      "name": "kirpma.png",
+      "mime": "image/png",
+      "path": "/data/files/r1/crop/b.png"
+    }
+  ]
+}

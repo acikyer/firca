@@ -357,3 +357,18 @@ func TestMissingOrEmptyFieldsAreRejected(t *testing.T) {
 		t.Fatalf("absent css/text rejected: %v", err)
 	}
 }
+
+func TestAttachmentNameThatSanitizesToNothingFallsBackToEk(t *testing.T) {
+	p := goodPayload()
+	p.Attachments = []protocol.File{{Name: "ö", Mime: "text/plain", Data: []byte{1}}}
+	_, files, err := Request(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := files.Attachments[0].Name; got != "ek" {
+		t.Fatalf("attachment name = %q, want ek", got)
+	}
+	if files.Screenshot.Name != "a.png" {
+		t.Fatalf("screenshot name = %q", files.Screenshot.Name)
+	}
+}

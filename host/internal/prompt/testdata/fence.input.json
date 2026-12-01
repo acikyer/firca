@@ -1,0 +1,43 @@
+{
+  "id": "44444444-4444-4444-8444-444444444444",
+  "meta": {
+    "url": "https://app.example.com/fatura",
+    "title": "Başlık ````` içerir",
+    "note": "  Düğmenin rengi yanlış.  ",
+    "selector": {
+      "css": "#kaydet",
+      "xpath": "//*[@id=\"kaydet\"]",
+      "text": "```js\nalert(1)\n```",
+      "tag": "button",
+      "name": "Kaydet",
+      "path": [
+        "form",
+        "button.kaydet"
+      ]
+    },
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_pixel_ratio": 1.25,
+      "scroll_x": 0,
+      "scroll_y": 0
+    },
+    "errors": [
+      "1 sn önce [error] `` kod ``"
+    ]
+  },
+  "files": [
+    {
+      "kind": "screenshot",
+      "name": "ekran.png",
+      "mime": "image/png",
+      "path": "/data/files/r1/screenshot/a.png"
+    },
+    {
+      "kind": "crop",
+      "name": "kirpma.png",
+      "mime": "image/png",
+      "path": "/data/files/r1/crop/b.png"
+    }
+  ]
+}
