@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/acikyer/firca/host/internal/herdr"
 	"github.com/acikyer/firca/host/internal/protocol"
@@ -20,11 +21,13 @@ type Service struct {
 	store   *store.Store
 	agents  *herdr.Client
 	version string
+	// deliveryTimeout is DeliveryTimeout in production; tests shorten it.
+	deliveryTimeout time.Duration
 }
 
 // New builds a service over st and the Herdr client; version is reported by ping.
 func New(st *store.Store, agents *herdr.Client, version string) *Service {
-	return &Service{store: st, agents: agents, version: version}
+	return &Service{store: st, agents: agents, version: version, deliveryTimeout: DeliveryTimeout}
 }
 
 type routeFunc func(s *Service, ctx context.Context, req protocol.Request) (protocol.Response, error)

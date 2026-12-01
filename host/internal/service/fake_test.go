@@ -28,6 +28,8 @@ type fakeRunner struct {
 	Outcome   string
 	// NoApp leaves the app out of the herdr-app listing, so a delivered pin records none.
 	NoApp bool
+	// BlockSend makes hc send wait for the context to end, like a hung terminal.
+	BlockSend bool
 	// AppLists counts herdr-app ls calls.
 	AppLists int
 }
@@ -83,7 +85,7 @@ func (f *fakeRunner) HerdrApp(_ context.Context, args []string) herdr.Output {
 	return herdr.Output{Stdout: `{"ok":true}`}
 }
 
-func (f *fakeRunner) HC(_ context.Context, args []string) herdr.Output {
+func (f *fakeRunner) HC(ctx context.Context, args []string) herdr.Output {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if !f.Reachable {
@@ -105,6 +107,12 @@ func (f *fakeRunner) HC(_ context.Context, args []string) herdr.Output {
 		}
 		return herdr.Output{Stdout: jsonString(map[string]any{"outcome": outcome})}
 	case "send":
+		if f.BlockSend {
+			f.mu.Unlock()
+			<-ctx.Done()
+			f.mu.Lock()
+			return herdr.Output{Code: 1, Stderr: ctx.Err().Error()}
+		}
 		f.Sent = append(f.Sent, args[2]+"\x00"+args[3])
 		started := true
 		if len(f.Started) > 0 {

@@ -1,0 +1,44 @@
+import type { TabMessage } from "./contract";
+import { isLanguagePreference, LANGUAGE_STORAGE_KEY, loadLanguage, setLanguage } from "./i18n";
+import { sendToBackground } from "./messaging";
+import { createPageState } from "./pageState";
+import { fetchPagePins } from "./pinPoll";
+import { createPoller } from "./poller";
+import { PINS_VISIBLE_KEY, readPinsVisible } from "./settings";
+import { handleTabMessage } from "./tabMessages";
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    console.error("firca: clipboard write failed", error);
+    return false;
+  }
+}
+
+async function start(): Promise<void> {
+  await loadLanguage();
+  const store = createPageState(await readPinsVisible());
+  const poller = createPoller({
+    isVisible: () => document.visibilityState === "visible",
+    fetchPins: () => fetchPagePins(location.href, sendToBackground, store.setPins),
+  });
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+    if (changes[PINS_VISIBLE_KEY]) store.setPinsVisible(changes[PINS_VISIBLE_KEY].newValue !== false);
+    const language = changes[LANGUAGE_STORAGE_KEY]?.newValue;
+    if (isLanguagePreference(language)) setLanguage(language);
+  });
+  chrome.runtime.onMessage.addListener((message: TabMessage, _sender, respond) =>
+    handleTabMessage(message, store, { refresh: () => void poller.poll(), copy: copyText }, respond),
+  );
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void poller.poll();
+    else poller.stop();
+  });
+  await poller.poll();
+}
+
+void start();

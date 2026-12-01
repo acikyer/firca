@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/acikyer/firca/host/internal/herdr"
 	"github.com/acikyer/firca/host/internal/prompt"
@@ -27,15 +28,24 @@ func herdrFailure(err error) error {
 	return err
 }
 
-// deliver sends a stored request to an agent, or keeps it for the clipboard when Herdr is unreachable.
-func (s *Service) deliver(ctx context.Context, rec store.Record) (protocol.RequestCreatedPayload, error) {
+// DeliveryTimeout caps one create_request delivery; the extension waits this long plus a 10 s margin (SEND_TIMEOUT_MS).
+const DeliveryTimeout = 50 * time.Second
+
+func (s *Service) undelivered(rec store.Record, text string) (protocol.RequestCreatedPayload, error) {
+	if _, err := s.store.MarkUndelivered(rec.ID); err != nil {
+		return protocol.RequestCreatedPayload{}, err
+	}
+	return protocol.RequestCreatedPayload{ID: rec.ID, Status: protocol.StatusUndelivered, Prompt: text}, nil
+}
+
+// deliver sends a stored request to an agent, or keeps it for the clipboard when Herdr is unreachable or too slow.
+func (s *Service) deliver(parent context.Context, rec store.Record) (protocol.RequestCreatedPayload, error) {
+	ctx, cancel := context.WithTimeout(parent, s.deliveryTimeout)
+	defer cancel()
 	text := prompt.Build(promptInput(rec))
 	listing := s.agents.ListAgents(ctx)
 	if !listing.Reachable {
-		if _, err := s.store.MarkUndelivered(rec.ID); err != nil {
-			return protocol.RequestCreatedPayload{}, err
-		}
-		return protocol.RequestCreatedPayload{ID: rec.ID, Status: protocol.StatusUndelivered, Prompt: text}, nil
+		return s.undelivered(rec, text)
 	}
 	rules, err := s.store.Rules()
 	if err != nil {
@@ -50,6 +60,9 @@ func (s *Service) deliver(ctx context.Context, rec store.Record) (protocol.Reque
 		return protocol.RequestCreatedPayload{}, err
 	}
 	turn, err := s.agents.Deliver(ctx, agent, text)
+	if err != nil && ctx.Err() != nil {
+		return s.undelivered(rec, text)
+	}
 	if err != nil {
 		return protocol.RequestCreatedPayload{}, err
 	}

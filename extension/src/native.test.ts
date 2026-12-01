@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { HOST_NAME, NativeClient } from "./native";
+import { HOST_NAME, NativeClient, TransportError } from "./native";
 
 type Listener = (arg: unknown) => void;
 
@@ -85,5 +85,66 @@ describe("NativeClient", () => {
       throw new Error("port closed");
     });
     await expect(new NativeClient(() => fake.port).request("a")).rejects.toThrow("port closed");
+  });
+
+  it("connects lazily and reconnects on the next request after a disconnect", async () => {
+    vi.stubGlobal("chrome", { runtime: { lastError: { message: "native host has exited" } } });
+    const first = fakePort();
+    const second = fakePort();
+    const connect = vi.fn().mockReturnValueOnce(first.port).mockReturnValueOnce(second.port);
+    const client = new NativeClient(connect);
+    expect(connect).not.toHaveBeenCalled();
+    const lost = client.request("a");
+    first.disconnect();
+    await expect(lost).rejects.toBeInstanceOf(TransportError);
+    const retry = client.request("b");
+    expect(connect).toHaveBeenCalledTimes(2);
+    second.emit({ type: "r", id: "2" });
+    expect((await retry).type).toBe("r");
+  });
+
+  it("ignores a late disconnect of a replaced port", async () => {
+    vi.stubGlobal("chrome", { runtime: { lastError: undefined } });
+    const first = fakePort();
+    const second = fakePort();
+    const client = new NativeClient(vi.fn().mockReturnValueOnce(first.port).mockReturnValueOnce(second.port));
+    const a = client.request("a");
+    first.disconnect();
+    await expect(a).rejects.toThrow("native host disconnected");
+    const b = client.request("b");
+    first.disconnect();
+    second.emit({ type: "r", id: "2" });
+    expect((await b).id).toBe("2");
+  });
+
+  it("rejects with a transport error when the host never answers", async () => {
+    vi.useFakeTimers();
+    const fake = fakePort();
+    const pending = new NativeClient(() => fake.port).request("slow", undefined, 30_000);
+    const assertion = expect(pending).rejects.toThrow("within 30000 ms");
+    await vi.advanceTimersByTimeAsync(30_000);
+    await assertion;
+    vi.useRealTimers();
+  });
+
+  it("uses a 10 s default timeout", async () => {
+    vi.useFakeTimers();
+    const fake = fakePort();
+    const pending = new NativeClient(() => fake.port).request("slow");
+    const assertion = expect(pending).rejects.toBeInstanceOf(TransportError);
+    await vi.advanceTimersByTimeAsync(9_999);
+    await vi.advanceTimersByTimeAsync(1);
+    await assertion;
+    vi.useRealTimers();
+  });
+
+  it("does not time out once answered", async () => {
+    vi.useFakeTimers();
+    const fake = fakePort();
+    const pending = new NativeClient(() => fake.port).request("a", undefined, 1000);
+    fake.emit({ type: "r", id: "1" });
+    await expect(pending).resolves.toMatchObject({ type: "r" });
+    await vi.advanceTimersByTimeAsync(2000);
+    vi.useRealTimers();
   });
 });
