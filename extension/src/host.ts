@@ -27,7 +27,7 @@ export function createHostCaller(client: HostClient): HostCaller {
 
 export function toErrorCode(error: unknown): ErrorCode {
   if (error instanceof CodedError) return error.code;
-  if (error instanceof TransportError) return "connection";
+  if (error instanceof TransportError) return error.hostMissing ? "host_missing" : "connection";
   console.error("firca: unexpected failure", error);
   return "server";
 }

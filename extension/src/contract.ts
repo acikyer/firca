@@ -109,7 +109,7 @@ export const HOST_ERROR_CODES = [
   "agent_not_started",
 ] as const;
 
-export type ErrorCode = (typeof HOST_ERROR_CODES)[number] | "capture_failed" | "attachment";
+export type ErrorCode = (typeof HOST_ERROR_CODES)[number] | "capture_failed" | "attachment" | "host_missing";
 
 export class CodedError extends Error {
   constructor(
@@ -138,6 +138,7 @@ export type ExtMessage =
   | { type: "open_in_herdr"; agent: string }
   | { type: "stop_request"; id: string }
   | { type: "list_rules" }
+  | { type: "ping" }
   | { type: "delete_rule"; id: string };
 
 export interface ReplyBodies {
@@ -151,6 +152,7 @@ export interface ReplyBodies {
   stop_request: { stopped: boolean; status: Status };
   list_rules: { rules: SiteRule[] };
   delete_rule: { deleted: boolean };
+  ping: { version: string };
 }
 
 export type Reply<K extends ExtMessage["type"]> = ({ ok: true } & ReplyBodies[K]) | { ok: false; error: ErrorCode };

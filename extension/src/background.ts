@@ -50,6 +50,7 @@ const ROUTED = new Set<string>([
   "stop_request",
   "list_rules",
   "delete_rule",
+  "ping",
 ]);
 
 chrome.runtime.onStartup.addListener(() => void checkHost());
