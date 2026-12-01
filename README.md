@@ -29,7 +29,10 @@ The script downloads the right `firca-setup` for your CPU, checks it against `SH
 
 1. Turn on **Developer mode** (top right).
 2. Click **Load unpacked**.
-3. Paste the folder path (Ctrl+V) and choose the folder.
+3. Paste the folder path into the folder window:
+   - **macOS:** press **Cmd+Shift+G**, paste (**Cmd+V**), press **Enter**, then click **Select**. The folder is under `Library`, which Finder hides, so this shortcut is the way in.
+   - **Linux:** press **Ctrl+L**, paste (**Ctrl+V**), press **Enter**, then choose the folder.
+   - **Windows:** paste (**Ctrl+V**) into the window's address bar and choose the folder.
 
 Why by hand: Chrome does not let a program install an extension that is not in the Chrome Web Store, so Firca is distributed outside the store and Developer mode is required.
 

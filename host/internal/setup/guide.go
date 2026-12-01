@@ -26,7 +26,7 @@ func guide(env Env, p *printer, extPath string, selected []browsers.Browser) {
 		p.say("step_title")
 		p.say("step_1")
 		p.say("step_2")
-		p.say("step_3")
+		p.say(pasteStep(env.GOOS))
 		copyPath(env, p, extPath)
 	}
 	if err := env.OpenPage(primary, primary.ExtensionsURL); err != nil {
@@ -64,3 +64,12 @@ func pickPrimary(defaultID string, selected []browsers.Browser) browsers.Browser
 }
 
 func sameDir(a, b string) bool { return a != "" && filepath.Clean(a) == filepath.Clean(b) }
+
+// pasteStep names the file dialog's own way to type a path: macOS and GTK hide it behind a shortcut.
+func pasteStep(goos string) string {
+	switch goos {
+	case "darwin", "linux":
+		return "step_3_" + goos
+	}
+	return "step_3"
+}

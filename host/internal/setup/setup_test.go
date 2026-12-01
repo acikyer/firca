@@ -83,7 +83,7 @@ func TestInstallWritesFilesRegistersAndGuides(t *testing.T) {
 		t.Fatalf("ping ran %q", h.pinged)
 	}
 	text := h.out.String()
-	for _, want := range []string{"1) Turn on Developer mode", "3) Paste the folder path", "edge://extensions", "Check passed"} {
+	for _, want := range []string{"1) Turn on Developer mode", "3) Paste the folder path (Ctrl+V) into the address bar", "edge://extensions", "Check passed"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("output lacks %q:\n%s", want, text)
 		}
@@ -100,6 +100,25 @@ func TestInstallPrefersDefaultBrowser(t *testing.T) {
 	}
 	if len(h.opened) != 1 || h.opened[0] != "edge edge://extensions" {
 		t.Fatalf("opened %v", h.opened)
+	}
+}
+
+func TestPasteStepNamesEachSystemsDialogShortcut(t *testing.T) {
+	cases := map[string]string{
+		"darwin":  "press Cmd+Shift+G, paste the folder path (Cmd+V)",
+		"linux":   "press Ctrl+L, paste the folder path (Ctrl+V)",
+		"windows": "into the address bar of the window that opens",
+	}
+	for goos, want := range cases {
+		h := newHarness(t, goos)
+		h.addBrowser(t, "chrome")
+		if err := Install(h.env, Options{Browser: "chrome"}); err != nil {
+			t.Fatal(err)
+		}
+		text := h.out.String()
+		if !strings.Contains(text, want) || strings.Count(text, "3) ") != 1 {
+			t.Errorf("%s step 3:\n%s", goos, text)
+		}
 	}
 }
 
