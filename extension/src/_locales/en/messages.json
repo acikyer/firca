@@ -1,4 +1,11 @@
 {
-  "extensionName": { "message": "Firca" },
-  "extensionDescription": { "message": "Mark an element on any page, write a note and send it to your coding agent." }
+  "extensionName": {
+    "message": "Firca"
+  },
+  "extensionDescription": {
+    "message": "Mark an element on any page, write a note and send it to your coding agent."
+  },
+  "actionTitle": {
+    "message": "Firca: toggle element picker"
+  }
 }

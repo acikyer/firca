@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/acikyer/firca/host/internal/install"
 	"github.com/acikyer/firca/host/internal/nativemsg"
 )
 
@@ -25,9 +26,23 @@ func TestRunUnknownCommand(t *testing.T) {
 	}
 }
 
-func TestRunInstallRequiresExtensionID(t *testing.T) {
-	if err := run([]string{"install"}, strings.NewReader(""), &bytes.Buffer{}, &bytes.Buffer{}); err == nil {
-		t.Fatal("expected error")
+func TestParseInstallArgsDefaultsToFixedID(t *testing.T) {
+	got, err := parseInstallArgs(nil, &bytes.Buffer{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != install.ExtensionID {
+		t.Fatalf("id = %q, want %q", got, install.ExtensionID)
+	}
+}
+
+func TestParseInstallArgsOverride(t *testing.T) {
+	got, err := parseInstallArgs([]string{"--extension-id", "abcdefghijklmnopabcdefghijklmnop"}, &bytes.Buffer{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "abcdefghijklmnopabcdefghijklmnop" {
+		t.Fatalf("id = %q", got)
 	}
 }
 

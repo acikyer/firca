@@ -1,4 +1,11 @@
 {
-  "extensionName": { "message": "Fırça" },
-  "extensionDescription": { "message": "Herhangi bir sayfada bir öğeyi işaretle, not yaz ve kodlama ajanına gönder." }
+  "extensionName": {
+    "message": "Fırça"
+  },
+  "extensionDescription": {
+    "message": "Herhangi bir sayfada bir öğeyi işaretle, not yaz ve kodlama ajanına gönder."
+  },
+  "actionTitle": {
+    "message": "Fırça: işaretlemeyi aç/kapat"
+  }
 }

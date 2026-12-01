@@ -2,7 +2,6 @@
 package main
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -51,15 +50,20 @@ func currentLocation() (install.Location, error) {
 	return install.LocationFor(goos(), home, configDir)
 }
 
-func runInstall(args []string, stdout, stderr io.Writer) error {
+func parseInstallArgs(args []string, stderr io.Writer) (string, error) {
 	fs := flag.NewFlagSet("install", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	extensionID := fs.String("extension-id", "", "Chrome extension ID allowed to connect (required)")
+	extensionID := fs.String("extension-id", install.ExtensionID, "Chrome extension ID allowed to connect (for development builds)")
 	if err := fs.Parse(args); err != nil {
-		return err
+		return "", err
 	}
-	if *extensionID == "" {
-		return errors.New("--extension-id is required")
+	return *extensionID, nil
+}
+
+func runInstall(args []string, stdout, stderr io.Writer) error {
+	extensionID, err := parseInstallArgs(args, stderr)
+	if err != nil {
+		return err
 	}
 	exe, err := os.Executable()
 	if err != nil {
@@ -69,7 +73,7 @@ func runInstall(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := install.Install(loc, exe, *extensionID); err != nil {
+	if err := install.Install(loc, exe, extensionID); err != nil {
 		return err
 	}
 	_, err = fmt.Fprintln(stdout, "installed manifest:", loc.ManifestPath)

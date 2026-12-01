@@ -2,6 +2,8 @@ package install
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"os"
@@ -109,5 +111,40 @@ func TestInstallRejectsBadInputWithoutWriting(t *testing.T) {
 	}
 	if _, err := os.Stat(loc.ManifestPath); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("manifest written despite error: %v", err)
+	}
+}
+
+func TestExtensionIDMatchesManifestKey(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "extension", "src", "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Key string `json:"key"`
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	der, err := base64.StdEncoding.DecodeString(manifest.Key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(der)
+	id := make([]byte, 0, 32)
+	for _, b := range sum[:16] {
+		id = append(id, 'a'+b>>4, 'a'+b&15)
+	}
+	if string(id) != ExtensionID {
+		t.Fatalf("ExtensionID = %s, manifest key gives %s", ExtensionID, id)
+	}
+}
+
+func TestDefaultExtensionIDGoesIntoAllowedOrigins(t *testing.T) {
+	data, err := BuildManifest(filepath.Join(t.TempDir(), "h"), ExtensionID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "chrome-extension://"+ExtensionID+"/") {
+		t.Fatalf("manifest = %s", data)
 	}
 }

@@ -13,6 +13,9 @@ import (
 // HostName is the native messaging host name used by the extension.
 const HostName = "dev.acikyer.firca"
 
+// ExtensionID is the ID derived from the public key pinned in the extension manifest.
+const ExtensionID = "genmnocofofjaajajafnfjnbcmpjjpkc"
+
 var extensionIDPattern = regexp.MustCompile(`^[a-p]{32}$`)
 
 // Manifest is the native messaging host manifest.
