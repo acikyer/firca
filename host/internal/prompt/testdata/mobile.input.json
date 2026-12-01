@@ -1,0 +1,27 @@
+{
+  "id": "55555555-5555-4555-8555-555555555555",
+  "meta": {
+    "url": "https://app.example.com/fatura",
+    "title": "Fatura",
+    "note": "  Düğmenin rengi yanlış.  ",
+    "selector": {
+      "css": "#kaydet",
+      "xpath": "//*[@id=\"kaydet\"]",
+      "text": "Kaydet",
+      "tag": "button",
+      "name": "Kaydet",
+      "path": [
+        "form",
+        "button.kaydet"
+      ]
+    },
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "device_pixel_ratio": 3,
+      "scroll_x": 0,
+      "scroll_y": 0
+    }
+  },
+  "files": []
+}

@@ -10,6 +10,9 @@ const (
 	TypeListRules     = "list_rules"
 	TypeSaveRule      = "save_rule"
 	TypeDeleteRule    = "delete_rule"
+	TypeStopRequest   = "stop_request"
+	TypeFocusAgent    = "focus_agent"
+	TypeListAgents    = "list_agents"
 )
 
 // Message types sent by the host.
@@ -23,6 +26,9 @@ const (
 	TypeRules          = "rules"
 	TypeRuleSaved      = "rule_saved"
 	TypeRuleDeleted    = "rule_deleted"
+	TypeRequestStopped = "request_stopped"
+	TypeAgentFocused   = "agent_focused"
+	TypeAgents         = "agents"
 )
 
 // Error codes.
@@ -31,6 +37,13 @@ const (
 	CodeTooLarge = "too_large"
 	CodeServer   = "server"
 	CodeNotFound = "not_found"
+
+	CodeConnection      = "connection"
+	CodeNoAgent         = "no_agent"
+	CodeAgentNotFound   = "agent_not_found"
+	CodeRemoteAgent     = "remote_agent"
+	CodeAgentBlocked    = "agent_blocked"
+	CodeAgentNotStarted = "agent_not_started"
 )
 
 // Status is the delivery state of a request.
@@ -116,8 +129,11 @@ type CreateRequestPayload struct {
 
 // RequestCreatedPayload answers create_request.
 type RequestCreatedPayload struct {
-	ID     string `json:"id"`
-	Status Status `json:"status"`
+	ID       string  `json:"id"`
+	Status   Status  `json:"status"`
+	Agent    *string `json:"agent"`
+	AgentApp *string `json:"agent_app"`
+	Prompt   string  `json:"prompt,omitempty"`
 }
 
 // PageQuery selects the pins of one canonical page (clear_done).
@@ -206,4 +222,41 @@ type RuleSavedPayload struct {
 type RuleDeletedPayload struct {
 	ID      string `json:"id"`
 	Deleted bool   `json:"deleted"`
+}
+
+// Agent is a running coding agent terminal (legacy HerdrAjan).
+type Agent struct {
+	Address   string  `json:"address"`
+	App       *string `json:"app"`
+	Status    string  `json:"status"`
+	Name      *string `json:"name"`
+	Space     string  `json:"space"`
+	SpaceName string  `json:"space_name"`
+	Folder    string  `json:"folder"`
+	Machine   *string `json:"machine"`
+	Focused   bool    `json:"focused"`
+	Local     bool    `json:"local"`
+}
+
+// AgentsPayload answers list_agents.
+type AgentsPayload struct {
+	Agents  []Agent `json:"agents"`
+	Focused *string `json:"focused"`
+}
+
+// FocusPayload is the body of focus_agent.
+type FocusPayload struct {
+	Agent string `json:"agent"`
+}
+
+// AgentFocusedPayload answers focus_agent.
+type AgentFocusedPayload struct {
+	Focused bool `json:"focused"`
+}
+
+// RequestStoppedPayload answers stop_request.
+type RequestStoppedPayload struct {
+	ID      string `json:"id"`
+	Stopped bool   `json:"stopped"`
+	Status  Status `json:"status"`
 }

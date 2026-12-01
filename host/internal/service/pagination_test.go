@@ -18,7 +18,7 @@ const pinPage = "https://a.io/p"
 func bigPin(index int, fill string) store.Record {
 	sel := protocol.Selector{
 		CSS: strPtr(strings.Repeat(fill, 500)), XPath: strings.Repeat(fill, 2000), Text: strPtr(strings.Repeat(fill, 80)),
-		Tag: strings.Repeat(fill, 40), Name: strings.Repeat(fill, 120), Path: []string{strings.Repeat(fill, 80)},
+		Tag: strings.Repeat(fill, 40), Name: strings.Repeat(fill, 120), Path: []string{strings.Repeat(fill, 80), strings.Repeat(fill, 80), strings.Repeat(fill, 80), strings.Repeat(fill, 80)},
 	}
 	items := make([]protocol.ExtraItem, validate.MaxExtraItems)
 	for i := range items {
@@ -53,9 +53,19 @@ func (e *env) pinsPage(cursor string) (protocol.PinsPayload, int) {
 	return decodeInto[protocol.PinsPayload](e.t, r), len(r.Payload)
 }
 
+// worstCasePin is a finished pin with every variable-length field at its limit.
+func worstCasePin(fill string) store.Record {
+	rec := bigPin(1, fill)
+	rec.Status = protocol.StatusDone
+	rec.Agent = strPtr(strings.Repeat(fill, validate.MaxAgentLen))
+	rec.AgentApp = strPtr(strings.Repeat(fill, validate.MaxAgentLen))
+	rec.Answer = strPtr(strings.Repeat(fill, 8000))
+	return rec
+}
+
 func TestWorstCaseSinglePinFitsTheFrame(t *testing.T) {
 	for _, fill := range []string{"\u0001", "<", "\U0001F600"} {
-		pin := toPin(bigPin(1, fill))
+		pin := toPin(worstCasePin(fill))
 		raw, err := json.Marshal(pin)
 		if err != nil {
 			t.Fatal(err)

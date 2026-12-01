@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/acikyer/firca/host/internal/herdr"
 	"github.com/acikyer/firca/host/internal/protocol"
 	"github.com/acikyer/firca/host/internal/service"
 	"github.com/acikyer/firca/host/internal/store"
@@ -26,5 +27,5 @@ func serve(stdin io.Reader, stdout, stderr io.Writer, dataDir string) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go st.RunSweeper(ctx, sweepInterval, logger)
-	return protocol.Serve(stdin, stdout, service.New(st, version).Handle)
+	return protocol.Serve(stdin, stdout, service.New(st, herdr.NewClient(herdr.NewExecRunner()), version).Handle)
 }

@@ -1,0 +1,51 @@
+{
+  "id": "22222222-2222-4222-8222-222222222222",
+  "meta": {
+    "url": "https://app.example.com/fatura",
+    "title": "Fatura",
+    "note": "  Düğmenin rengi yanlış.  ",
+    "selector": {
+      "xpath": "//*[@id=\"kaydet\"]",
+      "text": "Kaydet",
+      "tag": "button",
+      "name": "Kaydet",
+      "path": [
+        "form",
+        "button.kaydet"
+      ]
+    },
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_pixel_ratio": 1.25,
+      "scroll_x": 0,
+      "scroll_y": 0
+    }
+  },
+  "files": [
+    {
+      "kind": "screenshot",
+      "name": "ekran.png",
+      "mime": "image/png",
+      "path": "/data/files/r1/screenshot/a.png"
+    },
+    {
+      "kind": "crop",
+      "name": "kirpma.png",
+      "mime": "image/png",
+      "path": "/data/files/r1/crop/b.png"
+    },
+    {
+      "kind": "attachment",
+      "name": "not.txt",
+      "mime": "text/plain",
+      "path": "/data/files/r1/attachment/c.txt"
+    },
+    {
+      "kind": "attachment",
+      "name": "ek",
+      "mime": "application/pdf",
+      "path": "/data/files/r1/attachment/d.pdf"
+    }
+  ]
+}

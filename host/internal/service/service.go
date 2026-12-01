@@ -2,10 +2,12 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 
+	"github.com/acikyer/firca/host/internal/herdr"
 	"github.com/acikyer/firca/host/internal/protocol"
 	"github.com/acikyer/firca/host/internal/store"
 	"github.com/acikyer/firca/host/internal/validate"
@@ -16,15 +18,16 @@ const maxEchoedBytes = 64
 // Service answers extension messages.
 type Service struct {
 	store   *store.Store
+	agents  *herdr.Client
 	version string
 }
 
-// New builds a service over st; version is reported by ping.
-func New(st *store.Store, version string) *Service {
-	return &Service{store: st, version: version}
+// New builds a service over st and the Herdr client; version is reported by ping.
+func New(st *store.Store, agents *herdr.Client, version string) *Service {
+	return &Service{store: st, agents: agents, version: version}
 }
 
-type routeFunc func(s *Service, req protocol.Request) (protocol.Response, error)
+type routeFunc func(s *Service, ctx context.Context, req protocol.Request) (protocol.Response, error)
 
 var routes = map[string]routeFunc{
 	protocol.TypePing:          (*Service).ping,
@@ -35,10 +38,14 @@ var routes = map[string]routeFunc{
 	protocol.TypeListRules:     (*Service).listRules,
 	protocol.TypeSaveRule:      (*Service).saveRule,
 	protocol.TypeDeleteRule:    (*Service).deleteRule,
+	protocol.TypeStopRequest:   (*Service).stopRequest,
+	protocol.TypeFocusAgent:    (*Service).focusAgent,
+	protocol.TypeListAgents:    (*Service).listAgents,
 }
 
 // Handle turns one raw frame into a response; it never fails the process.
 func (s *Service) Handle(raw []byte) protocol.Response {
+	ctx := context.Background()
 	var req protocol.Request
 	if err := json.Unmarshal(raw, &req); err != nil {
 		return protocol.ErrorResponse("", protocol.CodeInvalid, "invalid JSON: "+err.Error())
@@ -48,7 +55,7 @@ func (s *Service) Handle(raw []byte) protocol.Response {
 		msg := fmt.Sprintf("unknown message type %q", protocol.Truncate(req.Type, maxEchoedBytes))
 		return protocol.ErrorResponse(req.ID, protocol.CodeInvalid, msg)
 	}
-	resp, err := route(s, req)
+	resp, err := route(s, ctx, req)
 	if err != nil {
 		return failure(req.ID, err)
 	}
@@ -74,6 +81,6 @@ func decode(req protocol.Request, into any) error {
 	return nil
 }
 
-func (s *Service) ping(req protocol.Request) (protocol.Response, error) {
+func (s *Service) ping(_ context.Context, req protocol.Request) (protocol.Response, error) {
 	return protocol.Response{Type: protocol.TypePong, ID: req.ID, Payload: protocol.PongPayload{Version: s.version}}, nil
 }

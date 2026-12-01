@@ -1,12 +1,15 @@
 package service
 
 import (
+	"context"
+	"errors"
+
 	"github.com/acikyer/firca/host/internal/protocol"
 	"github.com/acikyer/firca/host/internal/store"
 	"github.com/acikyer/firca/host/internal/validate"
 )
 
-func (s *Service) createRequest(req protocol.Request) (protocol.Response, error) {
+func (s *Service) createRequest(ctx context.Context, req protocol.Request) (protocol.Response, error) {
 	var payload protocol.CreateRequestPayload
 	if err := decode(req, &payload); err != nil {
 		return protocol.Response{}, err
@@ -19,7 +22,10 @@ func (s *Service) createRequest(req protocol.Request) (protocol.Response, error)
 	if err != nil {
 		return protocol.Response{}, err
 	}
-	body := protocol.RequestCreatedPayload{ID: rec.ID, Status: rec.Status}
+	body, err := s.deliver(ctx, rec)
+	if err != nil {
+		return protocol.Response{}, errors.Join(herdrFailure(err), s.store.Discard(rec.ID))
+	}
 	return protocol.Response{Type: protocol.TypeRequestCreated, ID: req.ID, Payload: body}, nil
 }
 
@@ -38,7 +44,7 @@ func toPin(r store.Record) protocol.Pin {
 	}
 }
 
-func (s *Service) listPins(req protocol.Request) (protocol.Response, error) {
+func (s *Service) listPins(ctx context.Context, req protocol.Request) (protocol.Response, error) {
 	var q protocol.ListPinsQuery
 	if err := decode(req, &q); err != nil {
 		return protocol.Response{}, err
@@ -51,10 +57,14 @@ func (s *Service) listPins(req protocol.Request) (protocol.Response, error) {
 	if err != nil {
 		return protocol.Response{}, err
 	}
+	if err := s.syncStarted(ctx, page); err != nil {
+		return protocol.Response{}, err
+	}
 	records, err := s.store.Pins(page)
 	if err != nil {
 		return protocol.Response{}, err
 	}
+	s.fillAgentApps(ctx, records)
 	body := protocol.PinsPayload{Counts: countStates(records)}
 	body.Pins, body.NextCursor, err = pageOfPins(req.ID, body, records, after, pageBudget)
 	if err != nil {
@@ -78,7 +88,7 @@ func countStates(records []store.Record) protocol.Counts {
 	return c
 }
 
-func (s *Service) removePin(req protocol.Request) (protocol.Response, error) {
+func (s *Service) removePin(_ context.Context, req protocol.Request) (protocol.Response, error) {
 	var p protocol.IDPayload
 	if err := decode(req, &p); err != nil {
 		return protocol.Response{}, err
@@ -90,7 +100,7 @@ func (s *Service) removePin(req protocol.Request) (protocol.Response, error) {
 	return protocol.Response{Type: protocol.TypePinRemoved, ID: req.ID, Payload: body}, nil
 }
 
-func (s *Service) clearDone(req protocol.Request) (protocol.Response, error) {
+func (s *Service) clearDone(_ context.Context, req protocol.Request) (protocol.Response, error) {
 	page, err := pageOf(req)
 	if err != nil {
 		return protocol.Response{}, err

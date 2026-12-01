@@ -1,0 +1,125 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"sync"
+
+	"github.com/acikyer/firca/host/internal/herdr"
+)
+
+type fakeTerminal struct {
+	Address string
+	Status  string
+	Turn    int
+	Space   string
+	Folder  string
+}
+
+// fakeRunner scripts herdr-app and hc for service tests.
+type fakeRunner struct {
+	mu        sync.Mutex
+	Reachable bool
+	Terminals []fakeTerminal
+	ReadText  string
+	Sent      []string
+	Started   []bool
+	Outcome   string
+	// NoApp leaves the app out of the herdr-app listing, so a delivered pin records none.
+	NoApp bool
+	// AppLists counts herdr-app ls calls.
+	AppLists int
+}
+
+func newFakeRunner() *fakeRunner {
+	return &fakeRunner{Reachable: true, Terminals: []fakeTerminal{{Address: "t5", Status: "idle", Turn: 10, Space: "sp1", Folder: `C:\Proje`}}}
+}
+
+func (f *fakeRunner) setTerminal(i int, mutate func(t *fakeTerminal)) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	mutate(&f.Terminals[i])
+}
+
+func (f *fakeRunner) sent() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.Sent...)
+}
+
+func jsonString(v any) string {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		panic(err)
+	}
+	return string(raw)
+}
+
+func (f *fakeRunner) HerdrApp(_ context.Context, args []string) herdr.Output {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if !f.Reachable {
+		return herdr.Output{Code: 1, Stderr: "closed"}
+	}
+	switch {
+	case len(args) == 0:
+		return herdr.Output{}
+	case args[0] == "status":
+		return herdr.Output{Stdout: `{"agent":"t5"}`}
+	case args[0] == "ls":
+		f.AppLists++
+		var terms []any
+		for _, t := range f.Terminals {
+			term := map[string]any{"terminal": t.Address, "status": t.Status}
+			if !f.NoApp {
+				term["app"] = "omp"
+			}
+			terms = append(terms, term)
+		}
+		sp := map[string]any{"id": "sp1", "name": "Proje", "folder": `C:\Proje`, "tabs": []any{map[string]any{"terminals": terms}}}
+		return herdr.Output{Stdout: jsonString(map[string]any{"spaces": []any{sp}})}
+	}
+	return herdr.Output{Stdout: `{"ok":true}`}
+}
+
+func (f *fakeRunner) HC(_ context.Context, args []string) herdr.Output {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if !f.Reachable {
+		return herdr.Output{Code: 1, Stderr: "unavailable"}
+	}
+	switch args[0] {
+	case "ls":
+		var terms []any
+		for _, t := range f.Terminals {
+			terms = append(terms, map[string]any{"address": t.Address, "state": "live", "status": t.Status, "turn": t.Turn, "cwd": t.Folder})
+		}
+		return herdr.Output{Stdout: jsonString(map[string]any{"terminals": terms})}
+	case "read":
+		return herdr.Output{Stdout: f.ReadText}
+	case "interrupt":
+		outcome := f.Outcome
+		if outcome == "" {
+			outcome = "stopped"
+		}
+		return herdr.Output{Stdout: jsonString(map[string]any{"outcome": outcome})}
+	case "send":
+		f.Sent = append(f.Sent, args[2]+"\x00"+args[3])
+		started := true
+		if len(f.Started) > 0 {
+			started, f.Started = f.Started[0], f.Started[1:]
+		}
+		status := "idle"
+		if started {
+			status = "working"
+		}
+		return herdr.Output{Stdout: jsonString(map[string]any{"started": started, "status": status, "turn": f.Terminals[0].Turn})}
+	}
+	return herdr.Output{Code: 1}
+}
+
+func splitSent(entry string) (target, text string) {
+	target, text, _ = strings.Cut(entry, "\x00")
+	return target, text
+}
