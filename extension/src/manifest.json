@@ -3,8 +3,15 @@
   "name": "__MSG_extensionName__",
   "description": "__MSG_extensionDescription__",
   "version": "0.0.1",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA72pTe0dGuBa9x25PRYTY0vndr5o8pJTMfmdvRIQnKazx/a8G4himPNDFRqqTkMHF4vdrmDLXwJ8Q/103XlubgfZmUPAjY5RvFJ+uQf4ISfjmSxTz/6eHy8nIeyl9LxAnODFcA/dd5pJ0HUUa8CfWDxWp0BFZcB2a2YoyAlU1qEOwjc7Grk5k+HvpmZVIVdPrObigbCt5etJ8v0NYBcwAUCYkDBCfPAyrXAlESfRiBJrQoDDaEnrtiBmUW92/LmDrNaa5j/QOLJ7VYub7/qoA5BEmUh7T+7txODUSwzGDV3qd91eAbNmBeqan0IMxNisoM3wcpcb+ZbEw4Z6sbnTiJQIDAQAB",
   "default_locale": "en",
   "minimum_chrome_version": "120",
   "permissions": ["nativeMessaging", "storage"],
-  "background": { "service_worker": "background.js", "type": "module" }
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_title": "__MSG_actionTitle__",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "web_accessible_resources": [{ "resources": ["fonts/*"], "matches": ["http://*/*", "https://*/*"] }]
 }
