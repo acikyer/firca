@@ -2,9 +2,9 @@ import { decodedLength, isPaddedBase64 } from "./base64";
 import type { WireFile } from "./contract";
 
 export const MAX_ATTACHMENTS = 5;
-const MAX_FILE_BYTES = 4 * 1024 * 1024;
+export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_NAME_LENGTH = 120;
-const ALLOWED_MIME = new Set([
+export const ALLOWED_MIME = new Set([
   "image/png",
   "image/jpeg",
   "image/webp",

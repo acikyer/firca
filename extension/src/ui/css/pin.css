@@ -1,0 +1,146 @@
+.frc-pin {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.frc-pin .disc {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--frc-pin-ring);
+  box-shadow: var(--frc-shadow-pin);
+  display: grid;
+  place-items: center;
+  position: relative;
+  pointer-events: none;
+  font: 700 11px/1 var(--frc-font);
+  transition: transform 160ms var(--frc-ease-out), box-shadow 160ms var(--frc-ease-out), background-color 220ms ease;
+}
+.frc-pin .disc .frc-agent-icon {
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+}
+.frc-pin .disc .frc-agent-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.frc-pin .frc-pin-number {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3.5px;
+  border-radius: 999px;
+  background: #0b0e14;
+  color: #f8fafc;
+  border: 1.5px solid var(--frc-pin-ring);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.48);
+  display: grid;
+  place-items: center;
+  font: 700 9px/1 var(--frc-mono);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.frc-pin:hover .disc { transform: scale(1.12); }
+.frc-pin:active .disc { transform: scale(.96); }
+.frc-pin:focus-visible { outline: none; }
+.frc-pin:focus-visible .disc,
+.frc-pin.is-selected .disc {
+  box-shadow: var(--frc-shadow-pin), 0 0 0 4px var(--ring, var(--frc-blue-ring));
+}
+.frc-pin[data-state="pending"] .disc { background: var(--frc-blue); color: var(--frc-on-blue); --ring: var(--frc-blue-ring); }
+.frc-pin[data-state="working"] .disc { background: var(--frc-amber); color: var(--frc-on-amber); --ring: var(--frc-amber-ring); }
+.frc-pin[data-state="done"] .disc { background: var(--frc-green); color: #ffffff; --ring: var(--frc-green-ring); }
+.frc-pin[data-cli="1"] .disc {
+  width: 30px;
+  height: 30px;
+  background: #11151d;
+  color: #f8fafc;
+  border-width: 2.5px;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.92), var(--frc-shadow-pin);
+}
+.frc-pin[data-cli="1"][data-state="pending"] .disc { background: #11151d; color: #f8fafc; border-color: var(--frc-blue); }
+.frc-pin[data-cli="1"][data-state="working"] .disc { background: #11151d; color: #f8fafc; border-color: var(--frc-amber); }
+.frc-pin[data-cli="1"][data-state="done"] .disc { background: #11151d; color: #f8fafc; border-color: var(--frc-green); }
+.frc-pin[data-state="failed"] .disc { background: var(--frc-red); color: var(--frc-pin-ring); --ring: var(--frc-red-ring); }
+.frc-pin[data-cli="1"][data-state="failed"] .disc { background: #11151d; color: #f8fafc; border-color: var(--frc-red); }
+.frc-pin[data-cli="1"] .disc .frc-agent-icon,
+.frc-pin[data-cli="1"] .disc .frc-agent-icon svg {
+  width: 17px;
+  height: 17px;
+}
+.frc-agent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 500 11.5px/16px var(--frc-mono);
+  color: var(--frc-text-2);
+}
+.frc-agent-badge svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.frc-pin[data-state="working"] .disc::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--frc-amber);
+  border-right-color: var(--frc-amber);
+  animation: frc-spin 1.1s linear infinite;
+}
+.frc-pin .frc-unread {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--frc-pin-ring);
+  border: 2px solid var(--frc-green);
+  pointer-events: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.frc-pin.is-entering .disc { animation: frc-pin-enter 240ms var(--frc-ease-out); }
+@keyframes frc-spin { to { transform: rotate(360deg); } }
+@keyframes frc-pin-enter { 0% { transform: scale(0); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+.frc-highlight, .frc-target {
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+  border-radius: 6px;
+}
+.frc-highlight {
+  border: 1.5px solid var(--frc-blue);
+  background: rgba(59, 130, 246, 0.08);
+  box-shadow: 0 0 0 1px rgba(15, 18, 24, 0.35);
+}
+.frc-target {
+  border: 2px solid color-mix(in srgb, var(--frc-blue) 90%, transparent);
+  background: rgba(59, 130, 246, 0.05);
+}
+.frc-tooltip {
+  position: absolute;
+  white-space: nowrap;
+  background: rgba(11, 14, 21, 0.94);
+  backdrop-filter: blur(12px);
+  color: var(--frc-text);
+  font: 500 11.5px/16px var(--frc-font);
+  padding: 5px 9px;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+  border: 1px solid var(--frc-border-strong);
+}

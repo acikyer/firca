@@ -2,7 +2,7 @@ import { build } from "esbuild";
 import { cp, mkdir, rm } from "node:fs/promises";
 
 const out = new URL("../dist/", import.meta.url);
-const common = { bundle: true, target: "chrome120", outdir: "dist", loader: { ".svg": "text" } };
+const common = { bundle: true, target: "chrome120", outdir: "dist", loader: { ".svg": "text", ".css": "text" } };
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
