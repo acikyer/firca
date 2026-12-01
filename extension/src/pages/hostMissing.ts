@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import { el } from "../ui/dom";
 
-export const INSTALL_URL = "https://github.com/acikyer/firca#install-for-developers";
+export const INSTALL_URL = "https://github.com/acikyer/firca#install";
 
 export function hostMissingCard(): HTMLElement {
   const card = el("div", "frc-group frc-host-missing");

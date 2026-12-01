@@ -34,8 +34,8 @@ func TestParseInstallArgsDefaultsToFixedID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != install.ExtensionID {
-		t.Fatalf("id = %q, want %q", got, install.ExtensionID)
+	if got.extensionID != install.ExtensionID || got.browser != "all" {
+		t.Fatalf("args = %+v", got)
 	}
 }
 
@@ -44,8 +44,15 @@ func TestParseInstallArgsOverride(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != "abcdefghijklmnopabcdefghijklmnop" {
-		t.Fatalf("id = %q", got)
+	if got.extensionID != "abcdefghijklmnopabcdefghijklmnop" {
+		t.Fatalf("id = %q", got.extensionID)
+	}
+}
+
+func TestParseInstallArgsBrowser(t *testing.T) {
+	got, err := parseInstallArgs([]string{"--browser", "chrome,edge"}, &bytes.Buffer{})
+	if err != nil || got.browser != "chrome,edge" {
+		t.Fatalf("got %+v, %v", got, err)
 	}
 }
 

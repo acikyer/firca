@@ -43,7 +43,7 @@ describe("popup sections", () => {
 
   it("shows the install card with the README link when the host is missing", () => {
     const [card] = hostCard(data({ agentError: "host_missing" }));
-    expect(card?.querySelector("a")?.href).toBe("https://github.com/acikyer/firca#install-for-developers");
+    expect(card?.querySelector("a")?.href).toBe("https://github.com/acikyer/firca#install");
     expect(card?.textContent).toContain("Yerel program kurulu değil");
     expect(hostCard(data({ agentError: "connection" }))).toEqual([]);
     expect(hostCard(data())).toEqual([]);
