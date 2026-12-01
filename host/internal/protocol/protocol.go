@@ -11,13 +11,6 @@ import (
 	"github.com/acikyer/firca/host/internal/nativemsg"
 )
 
-// Message types.
-const (
-	TypePing  = "ping"
-	TypePong  = "pong"
-	TypeError = "error"
-)
-
 // Request is a message sent by the extension.
 type Request struct {
 	Type    string          `json:"type"`
@@ -39,41 +32,30 @@ type PongPayload struct {
 
 // ErrorPayload describes a failed request.
 type ErrorPayload struct {
+	Code    string `json:"code"`
 	Message string `json:"message"`
 }
 
-const (
-	maxEchoedBytes = 64
-	maxEchoedIDLen = 256
-)
+// Handler turns one raw frame into a response; it never fails the process.
+type Handler func(raw []byte) Response
 
-// Handle turns one raw frame into a response; it never fails the process.
-func Handle(raw []byte, version string) Response {
-	var req Request
-	if err := json.Unmarshal(raw, &req); err != nil {
-		return errorResponse("", "invalid JSON: "+err.Error())
-	}
-	switch req.Type {
-	case TypePing:
-		return Response{Type: TypePong, ID: req.ID, Payload: PongPayload{Version: version}}
-	default:
-		return errorResponse(req.ID, fmt.Sprintf("unknown message type %q", truncate(req.Type, maxEchoedBytes)))
-	}
-}
+const maxEchoedIDLen = 256
 
-func truncate(s string, limit int) string {
+// Truncate shortens s to at most limit bytes on a rune boundary.
+func Truncate(s string, limit int) string {
 	if len(s) <= limit {
 		return s
 	}
 	return strings.ToValidUTF8(s[:limit], "") + "..."
 }
 
-func errorResponse(id, message string) Response {
-	return Response{Type: TypeError, ID: id, Payload: ErrorPayload{Message: message}}
+// ErrorResponse builds an error reply.
+func ErrorResponse(id, code, message string) Response {
+	return Response{Type: TypeError, ID: id, Payload: ErrorPayload{Code: code, Message: message}}
 }
 
 // Serve answers frames from r on w until the input ends cleanly.
-func Serve(r io.Reader, w io.Writer, version string) error {
+func Serve(r io.Reader, w io.Writer, handle Handler) error {
 	for {
 		raw, err := nativemsg.Read(r)
 		if errors.Is(err, io.EOF) {
@@ -82,7 +64,7 @@ func Serve(r io.Reader, w io.Writer, version string) error {
 		if err != nil {
 			return err
 		}
-		out, err := encodeResponse(Handle(raw, version))
+		out, err := encodeResponse(handle(raw))
 		if err != nil {
 			return err
 		}
@@ -105,7 +87,7 @@ func encodeResponse(resp Response) ([]byte, error) {
 	if len(id) > maxEchoedIDLen {
 		id = ""
 	}
-	out, err = json.Marshal(errorResponse(id, "response exceeds the native message size limit"))
+	out, err = json.Marshal(ErrorResponse(id, CodeTooLarge, "response exceeds the native message size limit"))
 	if err != nil {
 		return nil, fmt.Errorf("encode response: %w", err)
 	}

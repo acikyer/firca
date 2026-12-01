@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -12,7 +14,7 @@ import (
 
 func TestRunVersion(t *testing.T) {
 	var out bytes.Buffer
-	if err := run([]string{"version"}, strings.NewReader(""), &out, &bytes.Buffer{}); err != nil {
+	if err := run([]string{"version"}, strings.NewReader(""), &out, &bytes.Buffer{}, t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
 	if strings.TrimSpace(out.String()) != version {
@@ -21,7 +23,7 @@ func TestRunVersion(t *testing.T) {
 }
 
 func TestRunUnknownCommand(t *testing.T) {
-	if err := run([]string{"bogus"}, strings.NewReader(""), &bytes.Buffer{}, &bytes.Buffer{}); err == nil {
+	if err := run([]string{"bogus"}, strings.NewReader(""), &bytes.Buffer{}, &bytes.Buffer{}, t.TempDir()); err == nil {
 		t.Fatal("expected error")
 	}
 }
@@ -53,7 +55,7 @@ func TestRunChromeLaunchServesPingPong(t *testing.T) {
 	}
 	var out bytes.Buffer
 	args := []string{"chrome-extension://abcdefghijklmnopabcdefghijklmnop/"}
-	if err := run(args, &in, &out, &bytes.Buffer{}); err != nil {
+	if err := run(args, &in, &out, &bytes.Buffer{}, t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
 	raw, err := nativemsg.Read(&out)
@@ -72,5 +74,50 @@ func TestRunChromeLaunchServesPingPong(t *testing.T) {
 	}
 	if resp.Type != "pong" || resp.ID != "1" || resp.Payload.Version != version {
 		t.Fatalf("response = %+v", resp)
+	}
+}
+
+func TestServeSweepsExpiredRequestsOnStart(t *testing.T) {
+	dataDir := t.TempDir()
+	root := filepath.Join(dataDir, "firca")
+	files := filepath.Join(root, "files", "old")
+	if err := os.MkdirAll(files, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	doc := `{"version":1,"requests":[{"id":"old","status":"done","meta":{"url":"https://a.io/"},"created_at":1,"last_activity":1}],"rules":[]}`
+	if err := os.WriteFile(filepath.Join(root, "store.json"), []byte(doc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := serve(strings.NewReader(""), &bytes.Buffer{}, &bytes.Buffer{}, dataDir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(files); err == nil {
+		t.Fatal("expired files were not swept at start")
+	}
+	raw, err := os.ReadFile(filepath.Join(root, "store.json")) //nolint:gosec // path is built from a test temp dir
+	if err != nil || strings.Contains(string(raw), "\"old\"") {
+		t.Fatalf("expired record kept: %s %v", raw, err)
+	}
+}
+
+func TestServeSurvivesFailingInitialSweep(t *testing.T) {
+	dataDir := t.TempDir()
+	root := filepath.Join(dataDir, "firca")
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "store.json"), []byte("{broken"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var in, stderr bytes.Buffer
+	if err := nativemsg.Write(&in, []byte(`{"type":"ping","id":"1"}`)); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := serve(&in, &out, &stderr, dataDir); err != nil {
+		t.Fatalf("serve died: %v", err)
+	}
+	if !strings.Contains(stderr.String(), "initial sweep failed") || out.Len() == 0 {
+		t.Fatalf("stderr = %q, replies = %d bytes", stderr.String(), out.Len())
 	}
 }
