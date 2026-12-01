@@ -1,5 +1,5 @@
 import { sendToBackground } from "../messaging";
-import { writeAttachErrors, writePinsVisible, writeTargetAgent } from "../settings";
+import { writeAttachErrors, writePinsVisible, writeShowDone, writeTargetAgent } from "../settings";
 import { tellTab } from "./data";
 import { pinnableAgent, type PopupData } from "./model";
 import type { PopupActions } from "./sections";
@@ -16,6 +16,7 @@ export function createActions(data: PopupData, rerender: () => Promise<void>): P
         await writePinsVisible(visible);
         await tellTab(data.tabId, { type: "set_visible", visible }).catch(() => undefined);
       })(),
+    setShowDone: (show) => reload(() => writeShowDone(show))(),
     setAttachErrors: (enabled) => reload(() => writeAttachErrors(enabled))(),
     setTarget: (agent) => writeTargetAgent(agent),
     pinSite: async () => {

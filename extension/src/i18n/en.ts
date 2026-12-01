@@ -78,6 +78,7 @@ export const en = {
   "popup.herdr_offline": "Herdr offline",
   "popup.pick_row": "Pick element on page",
   "popup.show_pins_row": "Show pins on page",
+  "popup.show_done_row": "Show finished pins",
   "popup.attach_errors_row": "Attach console & network errors",
   "popup.count_queued": "Queued",
   "popup.count_working": "Working",

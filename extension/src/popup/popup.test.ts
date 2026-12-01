@@ -9,7 +9,7 @@ const agent: Agent = { address: "t5", app: "omp", status: "idle", name: null, sp
 const data = (over: Partial<PopupData> = {}): PopupData => ({
   tabId: 1, url: "https://a.test/p", supported: true, picking: false, shortcut: "Alt+Shift+F",
   counts: { pending: 2, started: 1, done: 3 }, agents: [agent], focused: "t5", agentError: null,
-  target: "auto", pinsVisible: true, attachErrors: true, ...over,
+  target: "auto", pinsVisible: true, showDone: false, attachErrors: true, ...over,
 });
 
 function actions(): PopupActions & { calls: string[] } {
@@ -18,6 +18,7 @@ function actions(): PopupActions & { calls: string[] } {
     calls,
     setPicker: async (open) => void calls.push(`picker:${open}`),
     setPinsVisible: async (v) => void calls.push(`pins:${v}`),
+    setShowDone: async (v) => void calls.push(`done:${v}`),
     setAttachErrors: async (v) => void calls.push(`errors:${v}`),
     setTarget: async (a) => void calls.push(`target:${a}`),
     pinSite: async () => (calls.push("pin"), true),
@@ -69,10 +70,12 @@ describe("popup sections", () => {
     const on = togglesCard(data({ picking: true }), a);
     const switches = on.querySelectorAll<HTMLButtonElement>(".frc-switch");
     expect(switches[0]?.getAttribute("aria-checked")).toBe("true");
+    expect(switches[2]?.getAttribute("aria-checked")).toBe("false");
     switches[0]?.click();
     switches[1]?.click();
     switches[2]?.click();
-    expect(a.calls).toEqual(["picker:false", "pins:false", "errors:false"]);
+    switches[3]?.click();
+    expect(a.calls).toEqual(["picker:false", "pins:false", "done:true", "errors:false"]);
   });
 
   it("enables pin only for a concrete agent and opens the focused agent on auto", () => {

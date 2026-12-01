@@ -1,7 +1,7 @@
 import { pageUrl } from "../address";
 import type { PickerState, TabMessage } from "../contract";
 import { sendToBackground } from "../messaging";
-import { AUTO_AGENT, readAttachErrors, readPinsVisible, readTargetAgent } from "../settings";
+import { AUTO_AGENT, readAttachErrors, readPinsVisible, readShowDone, readTargetAgent } from "../settings";
 import { agentsOutcome, NO_COUNTS, type PopupData } from "./model";
 
 const COMMAND_NAME = "toggle-picker";
@@ -35,13 +35,14 @@ async function countsOf(url: string | null): Promise<PopupData["counts"]> {
 export async function loadPopupData(): Promise<PopupData> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url ? pageUrl(tab.url) : null;
-  const [picker, shortcut, counts, agents, target, pinsVisible, attachErrors] = await Promise.all([
+  const [picker, shortcut, counts, agents, target, pinsVisible, showDone, attachErrors] = await Promise.all([
     pickerState(tab?.id),
     shortcutOf(),
     countsOf(url),
     sendToBackground({ type: "list_agents" }),
     readTargetAgent(),
     readPinsVisible(),
+    readShowDone(),
     readAttachErrors(),
   ]);
   return {
@@ -53,6 +54,7 @@ export async function loadPopupData(): Promise<PopupData> {
     ...agentsOutcome(agents),
     target: target ?? AUTO_AGENT,
     pinsVisible,
+    showDone,
     attachErrors,
   };
 }

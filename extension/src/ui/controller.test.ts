@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtMessage } from "../contract";
-import { createPageState } from "../pageState";
-import { mountUi, type Services } from "./index";
+import type { Services } from "./index";
 import { click, destroyUi, flush, mount, pin, selector, services, setupDom, shadow, teardownDom } from "./testKit";
 
 let root: ShadowRoot;
+// requestAnimationFrame stays the synchronous stub from setupDom.
+const FAKED: ("setTimeout" | "clearTimeout" | "Date")[] = ["setTimeout", "clearTimeout", "Date"];
 
 describe("page UI", () => {
   beforeEach(() => {
@@ -292,9 +293,7 @@ describe("page UI", () => {
   });
 
   it("hides server pins when the setting is off outside picker mode", () => {
-    const store = createPageState(false);
-    store.setPins([pin("a", "started", 1)]);
-    mountUi(store, services());
+    const store = mount(services(), [pin("a", "started", 1)], false);
     root = shadow();
     expect(root.querySelector<HTMLElement>(".frc-pin")?.hidden).toBe(true);
     store.setPicker(true);
@@ -306,5 +305,55 @@ describe("page UI", () => {
     root = shadow();
     store.setPins([pin("a", "done", 1)]);
     expect(root.querySelector(".frc-toast")?.textContent).toBe("İşaret 1 tamamlandı");
+  });
+
+  it("hides a finished pin 10 seconds after it turns green unless finished pins are shown", () => {
+    vi.useFakeTimers({ toFake: FAKED });
+    const store = mount(services(), [pin("a", "started", 1), pin("b", "started", 2)]);
+    root = shadow();
+    const [a, b] = [...root.querySelectorAll<HTMLElement>(".frc-pin")];
+    store.setPins([pin("a", "done", 1), pin("b", "started", 2)]);
+    vi.advanceTimersByTime(9_999);
+    expect(a?.hidden).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(a?.hidden).toBe(true);
+    expect(b?.hidden).toBe(false);
+    store.setShowDone(true);
+    expect(a?.hidden).toBe(false);
+    store.setShowDone(false);
+    expect(a?.hidden).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("gives a pin already finished on load its 10 seconds, shows it with the setting and keeps an open card's pin", () => {
+    vi.useFakeTimers({ toFake: FAKED });
+    const store = mount(services(), [pin("a", "done", 1)]);
+    root = shadow();
+    const a = root.querySelector<HTMLElement>(".frc-pin")!;
+    expect(a.hidden).toBe(false);
+    vi.advanceTimersByTime(10_000);
+    expect(a.hidden).toBe(true);
+    store.setShowDone(true);
+    expect(a.hidden).toBe(false);
+    a.click();
+    store.setShowDone(false);
+    expect(a.hidden).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it("starts a finished pin's 10 seconds again when it reruns", () => {
+    vi.useFakeTimers({ toFake: FAKED });
+    const store = mount(services(), [pin("a", "started", 1)]);
+    root = shadow();
+    const a = root.querySelector<HTMLElement>(".frc-pin")!;
+    store.setPins([pin("a", "done", 1)]);
+    vi.advanceTimersByTime(6_000);
+    store.setPins([pin("a", "started", 1)]);
+    store.setPins([pin("a", "done", 1)]);
+    vi.advanceTimersByTime(6_000);
+    expect(a.hidden).toBe(false);
+    vi.advanceTimersByTime(4_000);
+    expect(a.hidden).toBe(true);
+    vi.useRealTimers();
   });
 });

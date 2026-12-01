@@ -7,11 +7,11 @@ import type { PopupActions } from "./sections";
 const data = (over: Partial<PopupData> = {}): PopupData => ({
   tabId: 1, url: "https://a.test/p", supported: true, picking: false, shortcut: "Alt+Shift+F",
   counts: { pending: 0, started: 0, done: 0 }, agents: [], focused: null, agentError: null,
-  target: "auto", pinsVisible: true, attachErrors: true, ...over,
+  target: "auto", pinsVisible: true, showDone: false, attachErrors: true, ...over,
 });
 const noop = async (): Promise<void> => undefined;
 const actions: PopupActions = {
-  setPicker: noop, setPinsVisible: noop, setAttachErrors: noop, setTarget: noop,
+  setPicker: noop, setPinsVisible: noop, setShowDone: noop, setAttachErrors: noop, setTarget: noop,
   pinSite: async () => true, openInHerdr: async () => true, clearDone: noop, openSettings: () => undefined,
 };
 

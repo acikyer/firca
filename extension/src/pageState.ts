@@ -3,13 +3,14 @@ import type { Pin } from "./contract";
 export interface PageState {
   pickerOpen: boolean;
   pinsVisible: boolean;
+  showDone: boolean;
   pins: readonly Pin[];
 }
 
 type Listener = (state: PageState) => void;
 
-export function createPageState(initialVisible: boolean) {
-  let state: PageState = { pickerOpen: false, pinsVisible: initialVisible, pins: [] };
+export function createPageState(initialVisible: boolean, initialShowDone = false) {
+  let state: PageState = { pickerOpen: false, pinsVisible: initialVisible, showDone: initialShowDone, pins: [] };
   const listeners = new Set<Listener>();
 
   const update = (patch: Partial<PageState>): void => {
@@ -21,6 +22,7 @@ export function createPageState(initialVisible: boolean) {
     get: (): PageState => state,
     setPicker: (open: boolean): void => update({ pickerOpen: open }),
     setPinsVisible: (visible: boolean): void => update({ pinsVisible: visible }),
+    setShowDone: (show: boolean): void => update({ showDone: show }),
     setPins: (pins: readonly Pin[]): void => update({ pins }),
     subscribe(listener: Listener): () => void {
       listeners.add(listener);
