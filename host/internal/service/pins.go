@@ -39,7 +39,7 @@ func pageOf(req protocol.Request) (string, error) {
 
 func toPin(r store.Record) protocol.Pin {
 	return protocol.Pin{
-		ID: r.ID, Status: r.Status, Agent: r.Agent, AgentApp: r.AgentApp, Answer: r.Answer,
+		ID: r.ID, Status: r.Status, Activity: r.Activity, Agent: r.Agent, AgentApp: r.AgentApp, Answer: r.Answer,
 		Selector: r.Meta.Selector, ExtraItems: r.Meta.ExtraItems, Note: r.Meta.Note, CreatedAt: r.CreatedAt,
 	}
 }
@@ -57,13 +57,15 @@ func (s *Service) listPins(ctx context.Context, req protocol.Request) (protocol.
 	if err != nil {
 		return protocol.Response{}, err
 	}
-	if err := s.syncStarted(ctx, page); err != nil {
+	activity, err := s.syncStarted(ctx, page)
+	if err != nil {
 		return protocol.Response{}, err
 	}
 	records, err := s.store.Pins(page)
 	if err != nil {
 		return protocol.Response{}, err
 	}
+	applyActivity(records, activity)
 	s.fillAgentApps(ctx, records)
 	body := protocol.PinsPayload{Counts: countStates(records)}
 	body.Pins, body.NextCursor, err = pageOfPins(req.ID, body, records, after, pageBudget)

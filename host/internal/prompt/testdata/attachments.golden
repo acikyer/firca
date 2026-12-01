@@ -26,4 +26,5 @@ URL: https://app.example.com/fatura
 Başlık: Fatura
 Öğe metni: Kaydet
 ```
+Yanıtının en son satırı tam olarak şu biçimde olsun: Fırça özeti 22222222: <ne yaptığını anlatan tek cümle>
 (Fırça istek kimliği: 22222222-2222-4222-8222-222222222222)

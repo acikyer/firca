@@ -304,20 +304,20 @@ func TestDeliverMapsSendFailures(t *testing.T) {
 func TestSummary(t *testing.T) {
 	f := newFake()
 	f.ReadText = "\x1b[32mgreen\x1b[0m line\r\n────\n\n> \n❯\none\ntwo\nthree\nfour\nfive\nsix\n\x1b]0;title\x07tail"
-	got := f.client().Summary(context.Background(), "t5")
+	got := f.client().Summary(context.Background(), "t5", testLabel)
 	if got != "three\nfour\nfive\nsix\ntail" {
 		t.Fatalf("summary = %q", got)
 	}
 	f.ReadText = strings.Repeat("x", 600)
-	if got := f.client().Summary(context.Background(), "t5"); len(got) != 420 {
+	if got := f.client().Summary(context.Background(), "t5", testLabel); len(got) != 420 {
 		t.Fatalf("length = %d", len(got))
 	}
 	f.ReadText = "keep\n│ >\u00a0 │\n─\v─\n\u3000\ufeff\nlast"
-	if got := f.client().Summary(context.Background(), "t5"); got != "keep\nlast" {
+	if got := f.client().Summary(context.Background(), "t5", testLabel); got != "keep\nlast" {
 		t.Fatalf("unicode whitespace lines must be dropped: %q", got)
 	}
 	f.ReadText = "───\n  \n"
-	if got := f.client().Summary(context.Background(), "t5"); got != "" {
+	if got := f.client().Summary(context.Background(), "t5", testLabel); got != "" {
 		t.Fatalf("decoration-only summary = %q", got)
 	}
 }
@@ -327,29 +327,29 @@ func TestStop(t *testing.T) {
 	c := f.client()
 	ctx := context.Background()
 	f.setAgent(0, func(a *fakeAgent) { a.Status = "working"; a.Turn = 11 })
-	if r, err := c.Stop(ctx, "t5", ptr(10)); err != nil || r.Stopped || len(f.Interrupted) != 0 {
+	if r, err := c.Stop(ctx, "t5", testLabel, ptr(10)); err != nil || r.Stopped || len(f.Interrupted) != 0 {
 		t.Fatalf("other turn: %+v %v", r, err)
 	}
 	f.setAgent(0, func(a *fakeAgent) { a.Turn = 10 })
 	f.Interrupt = "timeout"
-	if r, err := c.Stop(ctx, "t5", ptr(10)); err != nil || r.Stopped {
+	if r, err := c.Stop(ctx, "t5", testLabel, ptr(10)); err != nil || r.Stopped {
 		t.Fatalf("timeout: %+v %v", r, err)
 	}
 	f.Interrupt = "stopped"
 	f.ReadText = "kesildi"
-	if r, err := c.Stop(ctx, "t5", ptr(10)); err != nil || !r.Stopped || r.Summary != "kesildi" {
+	if r, err := c.Stop(ctx, "t5", testLabel, ptr(10)); err != nil || !r.Stopped || r.Summary != "kesildi" {
 		t.Fatalf("stop: %+v %v", r, err)
 	}
 	f.setAgent(0, func(a *fakeAgent) { a.Status = "idle" })
-	if r, err := c.Stop(ctx, "t5", ptr(10)); err != nil || r.Stopped {
+	if r, err := c.Stop(ctx, "t5", testLabel, ptr(10)); err != nil || r.Stopped {
 		t.Fatalf("idle agent: %+v %v", r, err)
 	}
-	_, err := c.Stop(ctx, "poco/t8", nil)
+	_, err := c.Stop(ctx, "poco/t8", testLabel, nil)
 	wantCode(t, err, protocol.CodeRemoteAgent)
-	_, err = c.Stop(ctx, "t99", nil)
+	_, err = c.Stop(ctx, "t99", testLabel, nil)
 	wantCode(t, err, protocol.CodeAgentNotFound)
 	f.Reachable = false
-	_, err = c.Stop(ctx, "t5", nil)
+	_, err = c.Stop(ctx, "t5", testLabel, nil)
 	wantCode(t, err, protocol.CodeConnection)
 }
 
@@ -368,7 +368,7 @@ func TestStopMapsInterruptFailures(t *testing.T) {
 			f := newFake()
 			f.setAgent(0, func(a *fakeAgent) { a.Status = "working" })
 			f.InterruptError = &tc.out
-			_, err := f.client().Stop(context.Background(), "t5", ptr(10))
+			_, err := f.client().Stop(context.Background(), "t5", testLabel, ptr(10))
 			wantCode(t, err, tc.code)
 		})
 	}

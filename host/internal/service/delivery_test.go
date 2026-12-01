@@ -80,7 +80,6 @@ func TestCreateRollsBackOnDeliveryFailures(t *testing.T) {
 func TestListPinsFinishesStartedRequestsAndDeletesTheirFiles(t *testing.T) {
 	e := newEnv(t)
 	id := e.create("https://a.io/p")
-	other := e.create("https://a.io/q")
 	e.fake.ReadText = "özet satırı"
 	if got := e.pins("https://a.io/p"); got.Counts.Started != 1 {
 		t.Fatalf("still working agent was touched: %+v", got.Counts)
@@ -93,8 +92,23 @@ func TestListPinsFinishesStartedRequestsAndDeletesTheirFiles(t *testing.T) {
 	if e.fileCount(id) != 0 {
 		t.Fatal("files of a finished request must go")
 	}
-	if e.fileCount(other) == 0 {
-		t.Fatal("polling one page must not touch another page")
+}
+
+func TestFinishedAgentClosesItsRequestsOnOtherPagesToo(t *testing.T) {
+	e := newEnv(t)
+	id := e.create("https://a.io/p")
+	e.clock.advance(time.Second)
+	other := e.create("https://a.io/q")
+	e.fake.ReadText = "özet satırı"
+	e.fake.setTerminal(0, func(t *fakeTerminal) { t.Turn = 11 })
+	if got := e.pins("https://a.io/p"); got.Counts != (protocol.Counts{Done: 1}) || *got.Pins[0].Answer != "t5 tamamladı" {
+		t.Fatalf("older request: %+v", got)
+	}
+	if got := e.pins("https://a.io/q"); got.Counts != (protocol.Counts{Done: 1}) || *got.Pins[0].Answer != "özet satırı" {
+		t.Fatalf("newest request: %+v", got)
+	}
+	if e.fileCount(id) != 0 || e.fileCount(other) != 0 {
+		t.Fatal("files of finished requests must go")
 	}
 }
 

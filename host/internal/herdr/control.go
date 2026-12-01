@@ -24,7 +24,7 @@ func stopFailure(out Output) *Error {
 }
 
 // Stop interrupts a working agent when it is still in the expected turn.
-func (c *Client) Stop(ctx context.Context, address string, expectedTurn *int) (StopResult, error) {
+func (c *Client) Stop(ctx context.Context, address, summaryLabel string, expectedTurn *int) (StopResult, error) {
 	address = jstext.Trim(address)
 	if address == "" {
 		return StopResult{}, fail(protocol.CodeAgentNotFound, "no agent is recorded for this request")
@@ -51,7 +51,7 @@ func (c *Client) Stop(ctx context.Context, address string, expectedTurn *int) (S
 	if outcome, _ := strOf(parseObject(out.Stdout), "outcome"); outcome == "timeout" {
 		return StopResult{}, nil
 	}
-	return StopResult{Stopped: true, Summary: c.Summary(ctx, address)}, nil
+	return StopResult{Stopped: true, Summary: c.Summary(ctx, address, summaryLabel)}, nil
 }
 
 // Focus brings the Herdr window and the agent terminal to the front.

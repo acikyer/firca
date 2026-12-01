@@ -1,8 +1,8 @@
-import type { Status } from "../contract";
+import type { Activity, Status } from "../contract";
 import { uniqueSvgIds } from "../agentIcons";
 import { el } from "./dom";
 
-export type PinState = "pending" | "working" | "done" | "failed";
+export type PinState = "pending" | "queued" | "blocked" | "working" | "done" | "failed";
 
 export interface PinLook {
   number: number;
@@ -18,8 +18,8 @@ const ENTER_MS = 260;
 const renderedIcons = new WeakMap<HTMLElement, string>();
 let svgCounter = 0;
 
-export function pinState(status: Status): PinState {
-  if (status === "started") return "working";
+export function pinState(status: Status, activity?: Activity): PinState {
+  if (status === "started") return activity === "blocked" || activity === "queued" ? activity : "working";
   if (status === "done") return "done";
   return status === "undelivered" ? "failed" : "pending";
 }

@@ -57,6 +57,16 @@ const (
 	StatusUndelivered Status = "undelivered"
 )
 
+// Activity is the live sub-state of a started request, computed from Herdr and never stored.
+type Activity string
+
+// Live sub-states of a started request.
+const (
+	ActivityQueued  Activity = "queued"
+	ActivityBlocked Activity = "blocked"
+	ActivityWorking Activity = "working"
+)
+
 // Position locates the marked element on the page.
 type Position struct {
 	X                *float64 `json:"x"`
@@ -151,6 +161,7 @@ type ListPinsQuery struct {
 type Pin struct {
 	ID         string      `json:"id"`
 	Status     Status      `json:"status"`
+	Activity   Activity    `json:"activity,omitempty"`
 	Agent      *string     `json:"agent"`
 	AgentApp   *string     `json:"agent_app"`
 	Answer     *string     `json:"answer"`

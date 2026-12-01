@@ -1,0 +1,43 @@
+
+                                                                                    ████████████
+                                                                                       ██  ██       ▄▀▀▄ █▀▄▀▄ █▀▀▄
+                                                                                       ██  ██       ▀▄▄▀ █ █ █ █▄▄▀
+                                                                                       ▒▒  ██                  █
+                                                                                           ██       v19.4.0
+
+                                                                   Tip: Type `/` at the start of your prompt to browse every command
+
+ MCP finished with failures. Connected: remotion-studio, tradingview. Failed: cliServerImage [config: ~/.omp/agent/mcp.json]: ECONNREFUSED: Unable to connect. Is the computer able to access the url?;
+ knowledgeBase [config: ~/.omp/agent/mcp.json]: ECONNREFUSED: Unable to connect. Is the computer able to access the url?
+
+
+ <hc from="t1 agent">[Fırça] Test: 1'den 12'ye kadar sayıları ayrı satıra yaz, dosya oluşturma. Yanıtının en son satırı tam olarak şu biçimde olsun: Fırça özeti aaaaaaaa: <ne yaptığını
+ anlatan tek cümle></hc>
+
+
+ 1'den 12'ye kadar sayıları ayrı satırlara yazacağım. Dosya oluşturmam gerekiyor.
+
+ 1
+ 2
+ 3
+ 4
+ 5
+ 6
+ 7
+ 8
+ 9
+ 10
+ 11
+ 12
+ Fırça özeti aaaaaaaa: 1'den 12'ye kadar sayıları ayrı satırlara yazdım, dosya oluşturmadım.
+
+
+ <hc from="t1 agent">[Fırça] Test: Türkiye'nin başkentini bir cümleyle söyle, dosya oluşturma. Yanıtının en son satırı tam olarak şu biçimde olsun: Fırça özeti bbbbbbbb: <ne yaptığını anlatan
+ tek cümle></hc>
+
+
+ Türkiye'nin başkenti Ankara'dır.
+ Fırça özeti bbbbbbbb: Türkiye'nin başkentini tek cümleyle söyledim, dosya oluşturmadım.
+
+╭── π > ⟳◒ Grok 4.7 > 📁 C:\proje > $0.00 ▶─────4%──────────────────────────────────────────────────────────────────────────────────────────────┃─────────────────500K───╮
+╰─                                                                                                                                                                                                    ─╯

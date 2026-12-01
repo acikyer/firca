@@ -22,12 +22,14 @@ type StoredFile struct {
 
 // Record is one stored request; times are Unix milliseconds.
 type Record struct {
-	ID           string               `json:"id"`
-	Status       protocol.Status      `json:"status"`
-	Agent        *string              `json:"agent,omitempty"`
-	AgentApp     *string              `json:"agent_app,omitempty"`
-	Answer       *string              `json:"answer,omitempty"`
-	TargetTurn   *int                 `json:"target_turn,omitempty"`
+	ID         string          `json:"id"`
+	Status     protocol.Status `json:"status"`
+	Agent      *string         `json:"agent,omitempty"`
+	AgentApp   *string         `json:"agent_app,omitempty"`
+	Answer     *string         `json:"answer,omitempty"`
+	TargetTurn *int            `json:"target_turn,omitempty"`
+	// Activity is the live sub-state computed per listing; it is never persisted.
+	Activity     protocol.Activity    `json:"-"`
 	Meta         protocol.RequestMeta `json:"meta"`
 	Files        []StoredFile         `json:"files,omitempty"`
 	CreatedAt    int64                `json:"created_at"`

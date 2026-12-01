@@ -1,6 +1,6 @@
 import { agentIconSvg, uniqueSvgIds } from "../agentIcons";
 import { t } from "../i18n";
-import type { Status } from "../contract";
+import type { Pin } from "../contract";
 import { MAX_NOTE, sendFollowUp } from "./sendActions";
 import { button, el, iconNode, labeledButton } from "./dom";
 import { ICONS } from "./icons";
@@ -14,17 +14,23 @@ interface ChipLook {
   spinning: boolean;
 }
 
-const CHIPS: Record<Status, ChipLook> = {
+const CHIPS: Record<string, ChipLook> = {
   pending: { tone: "blue", label: "status.queued", spinning: false },
   started: { tone: "amber", label: "status.working", spinning: true },
+  queued: { tone: "gray", label: "status.queued", spinning: false },
+  blocked: { tone: "amber", label: "status.blocked", spinning: false },
   done: { tone: "green", label: "status.done", spinning: false },
   undelivered: { tone: "red", label: "status.failed", spinning: false },
 };
 
+function chipKey(pin: Pin): string {
+  return pin.status === "started" && (pin.activity === "queued" || pin.activity === "blocked") ? pin.activity : pin.status;
+}
+
 let iconCounter = 0;
 
-function statusChip(status: Status): HTMLElement {
-  const look = CHIPS[status];
+function statusChip(pin: Pin): HTMLElement {
+  const look = CHIPS[chipKey(pin)]!;
   const chip = el("span", `frc-chip ${look.tone}`);
   chip.append(el("span", look.spinning ? "frc-spinner" : "dot"), document.createTextNode(t(look.label as "status.queued")));
   return chip;
@@ -74,10 +80,10 @@ function restoreStop(stop: HTMLButtonElement): void {
 
 function statusRow(ctx: UiContext, remote: RemotePin): HTMLElement {
   const row = el("div", "frc-row");
-  row.append(statusChip(remote.pin.status));
+  row.append(statusChip(remote.pin));
   const badge = agentBadge(remote);
   if (badge) row.append(badge);
-  if (remote.pin.status === "started" && remote.pin.agent) row.append(stopButton(ctx, remote));
+  if (remote.pin.status === "started" && remote.pin.agent && remote.pin.activity !== "queued") row.append(stopButton(ctx, remote));
   return row;
 }
 
@@ -138,7 +144,8 @@ function footer(ctx: UiContext, remote: RemotePin): { row: HTMLElement; close: H
   row.append(el("div", "frc-hint"));
   const agent = remote.pin.agent;
   if (agent) {
-    const open = labeledButton("frc-btn secondary", ICONS.external, t("note.open_in_herdr"));
+    const emphasis = remote.pin.status === "started" && remote.pin.activity === "blocked" ? "primary" : "secondary";
+    const open = labeledButton(`frc-btn ${emphasis}`, ICONS.external, t("note.open_in_herdr"));
     open.addEventListener("click", async () => {
       open.disabled = true;
       const reply = await ctx.services.send({ type: "open_in_herdr", agent });
@@ -168,7 +175,9 @@ function footer(ctx: UiContext, remote: RemotePin): { row: HTMLElement; close: H
 
 export function buildRemoteCard(ctx: UiContext, remote: RemotePin, shell: Shell): HTMLButtonElement {
   shell.root.append(statusRow(ctx, remote), quote(remote));
-  if (remote.pin.status === "started") shell.root.append(el("div", "frc-progress"));
+  const blocked = remote.pin.status === "started" && remote.pin.activity === "blocked";
+  if (blocked) shell.root.append(el("p", "frc-blocked-hint", t("note.blocked_hint")));
+  else if (remote.pin.status === "started") shell.root.append(el("div", "frc-progress"));
   const answer = summary(remote);
   if (answer) shell.root.append(answer);
   shell.root.append(followUp(ctx, remote));

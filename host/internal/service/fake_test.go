@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -23,9 +24,13 @@ type fakeRunner struct {
 	Reachable bool
 	Terminals []fakeTerminal
 	ReadText  string
-	Sent      []string
-	Started   []bool
-	Outcome   string
+	// Reads and Interrupts count hc read and hc interrupt calls.
+	Reads      int
+	ReadLines  []string
+	Interrupts int
+	Sent       []string
+	Started    []bool
+	Outcome    string
 	// NoApp leaves the app out of the herdr-app listing, so a delivered pin records none.
 	NoApp bool
 	// BlockSend makes hc send wait for the context to end, like a hung terminal.
@@ -99,8 +104,11 @@ func (f *fakeRunner) HC(ctx context.Context, args []string) herdr.Output {
 		}
 		return herdr.Output{Stdout: jsonString(map[string]any{"terminals": terms})}
 	case "read":
-		return herdr.Output{Stdout: f.ReadText}
+		f.Reads++
+		f.ReadLines = append(f.ReadLines, args[len(args)-1])
+		return herdr.Output{Stdout: readLines(f.ReadText, args)}
 	case "interrupt":
+		f.Interrupts++
 		outcome := f.Outcome
 		if outcome == "" {
 			outcome = "stopped"
@@ -130,4 +138,17 @@ func (f *fakeRunner) HC(ctx context.Context, args []string) herdr.Output {
 func splitSent(entry string) (target, text string) {
 	target, text, _ = strings.Cut(entry, "\x00")
 	return target, text
+}
+
+// readLines mimics hc read --lines N: only the last N lines are returned.
+func readLines(text string, args []string) string {
+	n, err := strconv.Atoi(args[len(args)-1])
+	if err != nil {
+		panic(err)
+	}
+	lines := strings.Split(text, "\n")
+	if len(lines) > n {
+		return strings.Join(lines[len(lines)-n:], "\n")
+	}
+	return text
 }

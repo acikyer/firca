@@ -28,4 +28,5 @@ Başlık: Fatura
 - 2 sn önce [error] TypeError: x is undefined
 - 5 sn önce [http 500] GET /api
 ```
+Yanıtının en son satırı tam olarak şu biçimde olsun: Fırça özeti 33333333: <ne yaptığını anlatan tek cümle>
 (Fırça istek kimliği: 33333333-3333-4333-8333-333333333333)

@@ -129,6 +129,33 @@ describe("page UI", () => {
     expect(root.querySelector(".frc-summary")?.textContent).toContain("bitti özet");
   });
 
+  it("K12: started pins show queued, blocked or working from the host activity", () => {
+    mount(services(), [
+      pin("a", "started", 1, { activity: "queued" }),
+      pin("b", "started", 2, { activity: "blocked" }),
+      pin("c", "started", 3, { activity: "working" }),
+      pin("d", "started", 4),
+    ]);
+    root = shadow();
+    const pins = [...root.querySelectorAll<HTMLElement>(".frc-pin")];
+    expect(pins.map((p) => p.dataset.state)).toEqual(["queued", "blocked", "working", "working"]);
+    pins[0]!.click();
+    expect(root.querySelector(".frc-chip")?.textContent).toBe("Sırada");
+    expect(root.querySelector(".frc-chip.gray")).not.toBeNull();
+    expect(root.querySelector(".frc-stop-btn")).toBeNull();
+  });
+
+  it("K12: a blocked card says approval is needed in the terminal and highlights Open in Herdr", () => {
+    mount(services(), [pin("a", "started", 1, { activity: "blocked" })]);
+    root = shadow();
+    root.querySelector<HTMLElement>(".frc-pin")!.click();
+    expect(root.querySelector(".frc-chip.amber")?.textContent).toBe("Onay bekliyor");
+    expect(root.querySelector(".frc-blocked-hint")?.textContent).toBe("Ajan terminalinde onayını bekliyor.");
+    expect(root.querySelector(".frc-progress")).toBeNull();
+    const open = [...root.querySelectorAll<HTMLElement>(".frc-box-bottom .frc-btn")].find((b) => b.textContent === "Herdr'da Aç");
+    expect(open?.classList.contains("primary")).toBe(true);
+  });
+
   it("clears the unread dot once the done card was opened", () => {
     mount(services(), [pin("a", "done", 1)]);
     root = shadow();
