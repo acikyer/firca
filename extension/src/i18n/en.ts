@@ -94,7 +94,7 @@ export const en = {
   "settings.rules_empty": "No site rules yet. Pick an agent on any page and click 'Pin to this site'.",
   "settings.rule_remove": "Remove",
   "popup.host_missing_title": "Local program not installed",
-  "popup.host_missing_body": "Install firca-host and run firca-host install.",
+  "popup.host_missing_body": "Run firca-setup again.",
   "toast.copied": "Copied to clipboard: paste it into your agent",
   "button.copy_prompt": "Copy to clipboard",
   "toast.copy_failed": "Could not copy to clipboard",

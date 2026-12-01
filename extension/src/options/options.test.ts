@@ -47,7 +47,7 @@ describe("options sections", () => {
 
   it("shows the version, the install card or the offline warning", () => {
     expect(hostSection({ state: "running", version: "1.2.3" }).textContent).toContain("sürüm 1.2.3");
-    expect(hostSection({ state: "missing" }).querySelector("a")?.href).toBe("https://github.com/acikyer/firca#install-for-developers");
+    expect(hostSection({ state: "missing" }).querySelector("a")?.href).toBe("https://github.com/acikyer/firca#install");
     expect(hostSection({ state: "unreachable" }).querySelector(".frc-warning")?.textContent).toBe("Yerel program yanıt vermiyor.");
   });
 });

@@ -7,3 +7,6 @@ coverage/
 !.env.example
 host/dist/
 extension/dist/
+host/cmd/firca-setup/assets/*
+!host/cmd/firca-setup/assets/README.txt
+*.syso

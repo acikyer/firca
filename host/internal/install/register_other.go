@@ -2,6 +2,15 @@
 
 package install
 
-func register(Location) error { return nil }
+import "errors"
 
-func unregister(Location) error { return nil }
+// SystemRegistry has no registry to write outside Windows.
+type SystemRegistry struct{}
+
+var errNoRegistry = errors.New("the registry exists only on Windows")
+
+// SetDefault always fails; no target outside Windows carries a registry key.
+func (SystemRegistry) SetDefault(string, string) error { return errNoRegistry }
+
+// Delete always fails; no target outside Windows carries a registry key.
+func (SystemRegistry) Delete(string) error { return errNoRegistry }

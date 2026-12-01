@@ -13,44 +13,65 @@ Firca lets you mark an element on any web page, write a note, and send the reque
 
 > Status: early development. Interfaces and behavior will change.
 
+## Install
+
+**Windows:** download `firca-setup-windows-amd64.exe` (or `-arm64`) from [Releases](https://github.com/acikyer/firca/releases/latest) and run it. SmartScreen warns because the file is unsigned: choose **More info → Run anyway**. No administrator rights are needed. Then follow the three steps on screen.
+
+**macOS / Linux:**
+
+```sh
+curl -fsSL https://github.com/acikyer/firca/releases/latest/download/install.sh | sh
+```
+
+The script downloads the right `firca-setup` for your CPU, checks it against `SHA256SUMS` and runs it. Downloading this way sets no quarantine flag, so Gatekeeper stays quiet. If you download the binary in a browser instead, run `xattr -d com.apple.quarantine firca-setup-macos-*` once.
+
+`firca-setup` copies the local program and the extension into your user folder, registers the local program with every installed supported browser, opens the browser's extensions page and copies the extension folder path to your clipboard. Then you do the last step yourself:
+
+1. Turn on **Developer mode** (top right).
+2. Click **Load unpacked**.
+3. Paste the folder path (Ctrl+V) and choose the folder.
+
+Why by hand: Chrome does not let a program install an extension that is not in the Chrome Web Store, so Firca is distributed outside the store and Developer mode is required.
+
+**Update:** run `firca-setup` again, then press ↻ on the Firca card in the extensions page.
+
+**Uninstall:** run `firca-setup uninstall`, then remove the extension from the browser. Your saved requests stay on disk unless you add `--purge`.
+
+**Supported browsers:** Google Chrome, Microsoft Edge, Brave and Chromium on Windows, macOS and Linux; Vivaldi and Chrome Beta on macOS and Linux; Chrome Canary on macOS. Choose a subset with `firca-setup --browser chrome,edge`. Other Chromium browsers (Opera, Arc) are not registered because their native messaging locations are not documented.
+
 ## How it works
 
 Firca has two parts:
 
-- A **Chrome extension** (`extension/`, Manifest V3, TypeScript) that runs in the browser.
-- A **local program** (`host/`, Go) that the extension talks to through Chrome [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging). There is no HTTP server, no port and no token.
+- A **browser extension** (`extension/`, Manifest V3, TypeScript).
+- A **local program** (`host/`, Go) that the extension talks to through [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging): length-prefixed JSON over stdin/stdout. There is no HTTP server, no port and no token.
 
-The extension starts the local program on demand and exchanges length-prefixed JSON messages over stdin/stdout. Today the pair only completes a `ping`/`pong` handshake; marking elements and delivery to agents are not implemented yet.
-
-## Install (for developers)
-
-Requirements: Go (version in `host/go.mod`), Node 22+, Google Chrome. Only Google Chrome is supported for now; other Chromium-based browsers are planned (a `--browser` option).
-
-```sh
-cd host
-go build -o dist/ ./cmd/firca-host
-```
-
-Go adds the platform suffix itself, so this produces `dist/firca-host.exe` on Windows. Build the extension from the repository root:
-
-```sh
-npm ci
-npm run build --workspace extension
-```
-
-Open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `extension/dist`. The extension ID is fixed, so register the host directly (from the repository root; use `firca-host.exe` on Windows):
-
-```sh
-host/dist/firca-host install
-```
-
-Run `host/dist/firca-host uninstall` to undo the registration. For a build signed with a different key, pass `--extension-id <id>`.
+Pick an element on a page (**Alt+Shift+F**, **Ctrl+Shift+F** on macOS, or the toolbar button), write a note and send it. With Herdr running, Firca lists your coding agents and sends the request to the one you choose. Without Herdr, Firca writes the full prompt, saves attachments to disk and copies the prompt to your clipboard so you can paste it into any agent.
 
 ## Privacy
 
-Everything stays on your machine, and Firca makes no network requests of its own. Today it stores nothing: the extension only checks that the local program answers.
+Everything stays on your machine. Firca makes no network requests of its own. Requests and attachments are stored locally and deleted 24 hours after their last activity; a running job is never deleted. Screenshots of a finished job are deleted at once.
 
-Planned: when request storage is added, records and attachments will stay local and be deleted 24 hours after their last activity.
+## Conflict with the old Firca
+
+An older Firca extension with a different ID uses the same shortcut. Remove it from the extensions page; `firca-setup` warns when it finds one.
+
+## Troubleshooting
+
+- **"Local program not installed" in the popup:** run `firca-setup` again and reload the extension (↻).
+- **Requests are copied instead of sent:** Herdr is not running or not installed.
+- **The extensions page did not open:** open `chrome://extensions` (or `edge://extensions`, `brave://extensions`) yourself.
+
+## Install for developers
+
+Requirements: Go (version in `host/go.mod`), Node 22+. See [CONTRIBUTING.md](CONTRIBUTING.md) for checks.
+
+```sh
+npm ci
+node scripts/build-setup.mjs --target windows/amd64   # or linux/amd64, darwin/arm64 ...
+```
+
+To work on the host directly: `cd host && go build -o dist/ ./cmd/firca-host`, load `extension/dist` unpacked, then run `host/dist/firca-host install --browser chrome,edge` (default `all` = installed browsers; `--extension-id <id>` for a build with another key). `firca-host uninstall` undoes it.
 
 ## Trademarks
 

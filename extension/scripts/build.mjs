@@ -1,5 +1,6 @@
 import { build } from "esbuild";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { manifestVersion } from "./version.mjs";
 
 const out = new URL("../dist/", import.meta.url);
 const common = { bundle: true, target: "chrome120", outdir: "dist", loader: { ".svg": "text", ".css": "text" } };
@@ -21,7 +22,9 @@ const pageStyles = await Promise.all(["base", "box"].map((name) => readFile(`src
 await writeFile("dist/pages.css", [...pageStyles, await readFile("src/pages/pages.css", "utf8")].join("\n"));
 await cp("src/popup/popup.html", "dist/popup.html");
 await cp("src/options/options.html", "dist/options.html");
-await cp("src/manifest.json", "dist/manifest.json");
+const manifest = JSON.parse(await readFile("src/manifest.json", "utf8"));
+manifest.version = manifestVersion(process.env.FIRCA_VERSION, manifest.version);
+await writeFile("dist/manifest.json", `${JSON.stringify(manifest, null, 2)}\n`);
 await cp("src/_locales", "dist/_locales", { recursive: true });
 await cp("src/icons", "dist/icons", { recursive: true });
 await cp("src/fonts", "dist/fonts", { recursive: true });

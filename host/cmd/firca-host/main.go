@@ -2,12 +2,15 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
+	"github.com/acikyer/firca/host/internal/browsers"
 	"github.com/acikyer/firca/host/internal/install"
 )
 
@@ -44,36 +47,52 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, dataDir strin
 	case "install":
 		return runInstall(args[1:], stdout, stderr)
 	case "uninstall":
-		return runUninstall(stdout)
+		return runUninstall(args[1:], stdout, stderr)
 	default:
 		return fmt.Errorf("unknown command %q (expected install, uninstall or version)", args[0])
 	}
 }
 
-func currentLocation() (install.Location, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return install.Location{}, fmt.Errorf("find home directory: %w", err)
-	}
-	configDir, err := os.UserConfigDir()
-	if err != nil {
-		return install.Location{}, fmt.Errorf("find config directory: %w", err)
-	}
-	return install.LocationFor(goos(), home, configDir)
+type installArgs struct {
+	extensionID string
+	browser     string
 }
 
-func parseInstallArgs(args []string, stderr io.Writer) (string, error) {
+func parseInstallArgs(args []string, stderr io.Writer) (installArgs, error) {
 	fs := flag.NewFlagSet("install", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	extensionID := fs.String("extension-id", install.ExtensionID, "Chrome extension ID allowed to connect (for development builds)")
+	browser := fs.String("browser", "all", "browsers to register: all (installed ones) or a list of "+strings.Join(browsers.IDs(), ","))
 	if err := fs.Parse(args); err != nil {
-		return "", err
+		return installArgs{}, err
 	}
-	return *extensionID, nil
+	return installArgs{extensionID: *extensionID, browser: *browser}, nil
+}
+
+// plan resolves the registration targets; "all" means the installed browsers, or every known one when forUninstall.
+func plan(spec string, forUninstall bool) ([]install.Target, error) {
+	dirs, err := browsers.CurrentDirs()
+	if err != nil {
+		return nil, err
+	}
+	list := browsers.All()
+	if spec != "" && spec != "all" {
+		if list, err = browsers.Select(spec, nil); err != nil {
+			return nil, err
+		}
+	} else if !forUninstall {
+		list = browsers.Installed(goos(), dirs, pathExists)
+	}
+	return install.PlanTargets(goos(), dirs, filepath.Join(dirs.ConfigDir, "firca"), list)
+}
+
+func pathExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 func runInstall(args []string, stdout, stderr io.Writer) error {
-	extensionID, err := parseInstallArgs(args, stderr)
+	parsed, err := parseInstallArgs(args, stderr)
 	if err != nil {
 		return err
 	}
@@ -81,25 +100,42 @@ func runInstall(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("find executable path: %w", err)
 	}
-	loc, err := currentLocation()
+	targets, err := plan(parsed.browser, false)
 	if err != nil {
 		return err
 	}
-	if err := install.Install(loc, exe, extensionID); err != nil {
+	if len(targets) == 0 {
+		return errors.New("no supported browser found; pass --browser to choose one")
+	}
+	if err := install.Apply(targets, exe, parsed.extensionID, install.SystemRegistry{}); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintln(stdout, "installed manifest:", loc.ManifestPath)
-	return err
+	for _, t := range targets {
+		if _, err := fmt.Fprintf(stdout, "registered %s: %s\n", t.Browser.Name, t.ManifestPath); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
-func runUninstall(stdout io.Writer) error {
-	loc, err := currentLocation()
+func runUninstall(args []string, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("uninstall", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	spec := fs.String("browser", "all", "browsers to unregister: all (every known one) or a list of "+strings.Join(browsers.IDs(), ","))
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	targets, err := plan(*spec, true)
 	if err != nil {
 		return err
 	}
-	if err := install.Uninstall(loc); err != nil {
+	if err := install.Remove(targets, install.SystemRegistry{}); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintln(stdout, "removed manifest:", loc.ManifestPath)
-	return err
+	for _, t := range targets {
+		if _, err := fmt.Fprintf(stdout, "removed %s: %s\n", t.Browser.Name, t.ManifestPath); err != nil {
+			return err
+		}
+	}
+	return nil
 }

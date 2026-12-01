@@ -96,7 +96,7 @@ export const tr: Record<MessageKey, string> = {
   "settings.rules_empty": "Henüz site kuralı yok. Bir sayfada ajan seçip 'Bu site için sabitle' ile ekleyebilirsin.",
   "settings.rule_remove": "Sil",
   "popup.host_missing_title": "Yerel program kurulu değil",
-  "popup.host_missing_body": "firca-host'u kurup firca-host install çalıştır.",
+  "popup.host_missing_body": "firca-setup'ı yeniden çalıştır.",
   "toast.copied": "Panoya kopyalandı: ajanına yapıştır",
   "button.copy_prompt": "Panoya kopyala",
   "toast.copy_failed": "Panoya kopyalanamadı",

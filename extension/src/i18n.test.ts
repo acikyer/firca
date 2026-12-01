@@ -44,7 +44,7 @@ describe("i18n", () => {
     expect(t("popup.host_missing_title")).toBe("Local program not installed");
     expect(t("toast.copied")).toBe("Copied to clipboard: paste it into your agent");
     setLanguage("tr");
-    expect(t("popup.host_missing_body")).toBe("firca-host'u kurup firca-host install çalıştır.");
+    expect(t("popup.host_missing_body")).toBe("firca-setup'ı yeniden çalıştır.");
   });
 
   it("loads the stored preference and falls back to auto on junk", async () => {
