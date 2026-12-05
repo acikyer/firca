@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log"
+	"os"
 	"path/filepath"
 	"time"
 
@@ -13,19 +14,52 @@ import (
 	"github.com/acikyer/firca/host/internal/store"
 )
 
-const sweepInterval = time.Hour
+const (
+	sweepInterval = time.Hour
+	maxLogBytes   = 1 << 20
+	logFileMode   = 0o600
+	logDirMode    = 0o700
+)
+
+func openLogFile(root string) (*os.File, error) {
+	if err := os.MkdirAll(root, logDirMode); err != nil { //nolint:gosec // root is inside the user's own config directory
+		return nil, err
+	}
+	path := filepath.Join(root, "host.log")
+	flags := os.O_CREATE | os.O_WRONLY | os.O_APPEND
+	if info, err := os.Stat(path); err == nil && info.Size() >= maxLogBytes { //nolint:gosec // path is inside the user's own config directory
+		flags = os.O_CREATE | os.O_WRONLY | os.O_TRUNC
+	}
+	return os.OpenFile(path, flags, logFileMode) //nolint:gosec // path is inside the user's own config directory
+}
 
 func serve(stdin io.Reader, stdout, stderr io.Writer, dataDir string) error {
-	logger := log.New(stderr, "firca-host: ", log.LstdFlags)
-	st, err := store.Open(filepath.Join(dataDir, "firca"), nil, logger)
+	root := filepath.Join(dataDir, "firca")
+	logOut := stderr
+	logFile, err := openLogFile(root)
+	if err != nil {
+		log.New(stderr, "firca-host: ", log.LstdFlags).Printf("open host.log failed: %v", err)
+	} else {
+		defer func() {
+			if closeErr := logFile.Close(); closeErr != nil {
+				log.New(stderr, "firca-host: ", log.LstdFlags).Printf("close host.log failed: %v", closeErr)
+			}
+		}()
+		logOut = io.MultiWriter(stderr, logFile)
+	}
+	logger := log.New(logOut, "firca-host: ", log.LstdFlags)
+	st, err := store.Open(root, nil, logger)
 	if err != nil {
 		return err
 	}
 	if _, err := st.Sweep(); err != nil {
 		logger.Printf("initial sweep failed: %v", err)
 	}
+	runner := herdr.NewExecRunner()
+	runner.Logger = logger
+	logger.Printf("started version=%s herdr-app=%q hc=%q", version, runner.HerdrAppBin, runner.HCBin)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go st.RunSweeper(ctx, sweepInterval, logger)
-	return protocol.Serve(stdin, stdout, service.New(st, herdr.NewClient(herdr.NewExecRunner()), version).Handle)
+	return protocol.Serve(stdin, stdout, service.New(st, herdr.NewClient(runner), version).Handle)
 }

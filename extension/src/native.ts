@@ -58,6 +58,7 @@ export class NativeClient implements HostClient {
       try {
         this.ensurePort().postMessage({ type, id, payload });
       } catch (error) {
+        this.port = null;
         this.settle(id)?.reject(new TransportError(error instanceof Error ? error.message : String(error)));
       }
     });
