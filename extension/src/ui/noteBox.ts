@@ -1,11 +1,12 @@
 import { t } from "../i18n";
-import { MAX_NOTE, sendOne } from "./sendActions";
+import { MAX_EXTRA_ITEMS, MAX_NOTE, sendOne } from "./sendActions";
 import { createAgentRow } from "./agentRow";
 import { el, iconButton, labeledButton } from "./dom";
 import { createErrorsChip } from "./errorsChip";
 import { createFileList } from "./fileList";
 import { fillHint } from "./hint";
 import { ICONS } from "./icons";
+import { createRelatedList } from "./relatedList";
 import type { Shell } from "./boxShell";
 import type { LocalPin, UiContext } from "./types";
 
@@ -14,6 +15,7 @@ const LIMIT_WARNING = 1800;
 export interface NoteBox {
   field: HTMLTextAreaElement;
   root: HTMLElement;
+  refreshRelated(): void;
 }
 
 interface Fields {
@@ -56,6 +58,27 @@ function bindDrop(shell: HTMLElement, add: (files: FileList | null | undefined) 
     event.preventDefault();
     shell.classList.remove("is-dragover");
     add(event.dataTransfer?.files);
+  });
+}
+
+function bindPaste(root: HTMLElement, add: (files: File[]) => void): void {
+  let count = 0;
+  root.addEventListener("paste", (event) => {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    const pasted: File[] = [];
+    for (const item of items) {
+      if (item.kind !== "file" || !item.type.startsWith("image/")) continue;
+      const raw = item.getAsFile();
+      if (!raw) continue;
+      count += 1;
+      const ext = raw.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+      const named = !raw.name || raw.name === "image.png" ? new File([raw], `pano-${count}.${ext}`, { type: raw.type }) : raw;
+      pasted.push(named);
+    }
+    if (pasted.length === 0) return;
+    event.preventDefault();
+    add(pasted);
   });
 }
 
@@ -105,6 +128,7 @@ function bindBox(parts: BoxParts): void {
     picker.value = "";
   });
   bindDrop(shell.root, (list) => files.add(list ? [...list] : []));
+  bindPaste(shell.root, (pasted) => files.add(pasted));
   field.addEventListener("input", () => {
     pin.note = field.value;
     if (error.textContent) showError(null);
@@ -118,6 +142,32 @@ function bindBox(parts: BoxParts): void {
     ctx.onQueued();
   });
 
+}
+
+function buildReferenceTools(
+  ctx: UiContext,
+  pin: LocalPin,
+  field: HTMLTextAreaElement,
+  errorsChip: ReturnType<typeof createErrorsChip>,
+): { related: ReturnType<typeof createRelatedList>; tools: HTMLElement; refreshRef(): void } {
+  const refBtn = labeledButton("frc-ref-btn", ICONS.reference, t("button.add_reference"));
+  const tabRefBtn = labeledButton("frc-ref-btn", ICONS.otherTab, t("button.add_reference_tab"));
+  const refreshRef = (): void => {
+    const full = pin.related.length >= MAX_EXTRA_ITEMS;
+    refBtn.disabled = full;
+    tabRefBtn.disabled = full;
+  };
+  const related = createRelatedList(ctx, pin, refreshRef);
+  const onRefAdded = (): void => {
+    related.render();
+    refreshRef();
+    field.focus();
+  };
+  refBtn.addEventListener("click", () => ctx.startReferencePick(pin, onRefAdded));
+  tabRefBtn.addEventListener("click", () => ctx.startCrossTabReferencePick(pin, onRefAdded));
+  const tools = el("div", "frc-box-tools");
+  tools.append(refBtn, tabRefBtn, errorsChip.chip);
+  return { related, tools, refreshRef };
 }
 
 export function buildNoteBox(ctx: UiContext, pin: LocalPin, shell: Shell, isAlive: () => boolean): NoteBox {
@@ -138,9 +188,11 @@ export function buildNoteBox(ctx: UiContext, pin: LocalPin, shell: Shell, isAliv
   const files = createFileList(pin, showError);
   const agent = createAgentRow(ctx, isAlive);
   const errorsChip = createErrorsChip(ctx);
+  const { related, tools, refreshRef } = buildReferenceTools(ctx, pin, field, errorsChip);
   const picker = el("input");
   picker.type = "file";
   picker.multiple = true;
+  picker.accept = "image/png,image/jpeg,image/webp,image/gif,.pdf,.txt,.json";
   picker.hidden = true;
   picker.tabIndex = -1;
   const bottom = el("div", "frc-box-bottom");
@@ -150,12 +202,20 @@ export function buildNoteBox(ctx: UiContext, pin: LocalPin, shell: Shell, isAliv
   const send = labeledButton("frc-btn primary", ICONS.send, t("button.send"));
   bottom.append(hint, attach, queue, send);
   const fields: Fields = { field, counter, hint, send, error };
-  const parts: BoxParts = { ctx, pin, shell, fields, files, agent, errorsChip, picker, attach, queue, showError };
-  bindBox(parts);
+  bindBox({ ctx, pin, shell, fields, files, agent, errorsChip, picker, attach, queue, showError });
 
-  shell.root.append(wrap, error, files.root, agent.row, errorsChip.chip, picker, bottom);
+  shell.root.append(related.root, wrap, error, files.root, agent.row, tools, picker, bottom);
+  related.render();
+  refreshRef();
   files.render();
   refreshFields(fields);
-  return { field, root: shell.root };
+  return {
+    field,
+    root: shell.root,
+    refreshRelated: () => {
+      related.render();
+      refreshRef();
+    },
+  };
 }
 

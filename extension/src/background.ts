@@ -1,5 +1,6 @@
 import { copyViaTab } from "./clipboard";
 import type { ExtMessage, PickerState, TabMessage } from "./contract";
+import { createCrossRefCoordinator } from "./crossRef";
 import { createHostCaller } from "./host";
 import { captureVisibleTab, openCapture } from "./imaging";
 import { NativeClient } from "./native";
@@ -12,6 +13,17 @@ const deps: RouterDeps = {
   send: { capture: captureVisibleTab, open: openCapture },
   copy: copyViaTab,
 };
+
+const crossRef = createCrossRefCoordinator({
+  send: deps.send,
+  sendToTab: async (tabId, message) => {
+    await chrome.tabs.sendMessage(tabId, message);
+  },
+  activateTab: async (tabId, windowId) => {
+    await chrome.tabs.update(tabId, { active: true });
+    if (windowId !== undefined) await chrome.windows.update(windowId, { focused: true });
+  },
+});
 
 async function checkHost(): Promise<void> {
   try {
@@ -60,7 +72,27 @@ chrome.commands.onCommand.addListener((command) => {
   if (command === "toggle-picker") void toggleActiveTab();
 });
 
+chrome.tabs.onActivated.addListener(({ tabId }) => {
+  void crossRef.onTabActivated(tabId);
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  void crossRef.onTabRemoved(tabId);
+});
+
 chrome.runtime.onMessage.addListener((message: ExtMessage, sender, reply) => {
+  if (message?.type === "cross_ref_request") {
+    reply({ ok: true, waiting: crossRef.request(sender.tab?.id, sender.tab?.windowId) });
+    return false;
+  }
+  if (message?.type === "cross_ref_cancel") {
+    void crossRef.cancel(sender.tab?.id).then((cancelled) => reply({ ok: true, cancelled }));
+    return true;
+  }
+  if (message?.type === "cross_ref_complete") {
+    void crossRef.complete(sender.tab?.id, sender.tab?.windowId, message).then((delivered) => reply({ ok: true, delivered }));
+    return true;
+  }
   if (!ROUTED.has(message?.type)) return false;
   void route(deps, message, { tabId: sender.tab?.id, windowId: sender.tab?.windowId }).then(reply);
   return true;

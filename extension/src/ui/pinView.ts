@@ -1,4 +1,4 @@
-import type { Activity, Status } from "../contract";
+import type { Activity, ItemRole, Status } from "../contract";
 import { uniqueSvgIds } from "../agentIcons";
 import { el } from "./dom";
 
@@ -6,6 +6,8 @@ export type PinState = "pending" | "queued" | "blocked" | "working" | "done" | "
 
 export interface PinLook {
   number: number;
+  badge?: string;
+  role?: ItemRole;
   iconSvg: string;
   label: string;
   title: string;
@@ -66,10 +68,12 @@ function setUnread(pin: HTMLButtonElement, unread: boolean): void {
 
 export function applyLook(pin: HTMLButtonElement, look: PinLook): void {
   pin.dataset.state = look.state;
+  if (look.role) pin.dataset.role = look.role;
+  else delete pin.dataset.role;
   if (look.cli) pin.dataset.cli = "1";
   else delete pin.dataset.cli;
   const number = pin.querySelector(".frc-pin-number");
-  if (number) number.textContent = String(look.number);
+  if (number) number.textContent = look.badge ?? String(look.number);
   setIcon(pin, look.iconSvg);
   setUnread(pin, look.unread);
   pin.setAttribute("aria-label", look.label);

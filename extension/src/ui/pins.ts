@@ -1,11 +1,11 @@
 import { agentIconSvg } from "../agentIcons";
-import type { Pin, Selector } from "../contract";
+import type { ItemRole, Pin, Selector } from "../contract";
 import { t } from "../i18n";
 import { ICONS } from "./icons";
 import { type PinLook, applyLook, createPinButton, pinState } from "./pinView";
 import { elementPoint, findElement, recordedPoint } from "./position";
 import type { Stage } from "./stage";
-import type { LocalPin, RemotePin } from "./types";
+import type { LocalPin, RelatedItem, RemotePin } from "./types";
 
 type OpenRemote = (pin: RemotePin) => void;
 type OpenLocal = (pin: LocalPin) => void;
@@ -65,7 +65,7 @@ export class PinLayer {
   readonly remotes = new Map<string, RemotePin>();
   readonly read = new Set<string>();
   private readonly known = new Map<string, string>();
-  // When each done pin turned green, or was first seen green after a reload.
+  // When each done pin turned green during this session; 0 means it was already done on load.
   private readonly doneSince = new Map<string, number>();
 
   constructor(
@@ -75,15 +75,43 @@ export class PinLayer {
   ) {}
 
   addLocal(key: string, element: Element | null, selector: Selector, open: OpenLocal): LocalPin {
-    const pin: LocalPin = { key, element, selector, note: "", files: [], button: createPinButton(() => open(pin)) };
+    const pin: LocalPin = { key, element, selector, note: "", files: [], related: [], button: createPinButton(() => open(pin)) };
     this.stage.scene.append(pin.button);
     this.locals.set(key, pin);
     this.renumber();
     return pin;
   }
 
+  addRelated(
+    pin: LocalPin,
+    key: string,
+    role: ItemRole,
+    element: Element | null,
+    selector: Selector,
+    open: OpenLocal,
+    remote?: { url: string; image?: RelatedItem["image"] },
+  ): RelatedItem {
+    const button = remote ? null : createPinButton(() => open(pin));
+    if (button) this.stage.scene.append(button);
+    const item: RelatedItem = { key, role, url: remote?.url, image: remote?.image, element, selector, button };
+    pin.related.push(item);
+    this.renumber();
+    return item;
+  }
+
+  removeRelated(pin: LocalPin, key: string): boolean {
+    const index = pin.related.findIndex((item) => item.key === key);
+    if (index < 0) return false;
+    const [removed] = pin.related.splice(index, 1);
+    removed?.button?.remove();
+    this.renumber();
+    return true;
+  }
+
   removeLocal(pin: LocalPin): void {
     this.locals.delete(pin.key);
+    for (const item of pin.related) item.button?.remove();
+    pin.related.length = 0;
     pin.button.remove();
     this.renumber();
   }
@@ -118,7 +146,44 @@ export class PinLayer {
         unread: false,
       });
       number += 1;
+      number = this.renumberRelated(local, number);
     }
+  }
+
+  private renumberRelated(local: LocalPin, start: number): number {
+    let number = start;
+    const refTotal = local.related.filter((item) => item.role === "reference").length;
+    let refIndex = 1;
+    for (const item of local.related) {
+      if (!item.button) continue;
+      if (item.role === "reference") {
+        const badge = refTotal > 1 ? `R${refIndex}` : "R";
+        applyLook(item.button, {
+          number: refIndex,
+          badge,
+          role: "reference",
+          iconSvg: ICONS.reference,
+          label: t("note.role_reference"),
+          title: t("note.role_reference"),
+          state: "pending",
+          cli: false,
+          unread: false,
+        });
+        refIndex += 1;
+        continue;
+      }
+      applyLook(item.button, {
+        number,
+        iconSvg: ICONS.draft,
+        label: t("pin.aria_draft", { n: number }),
+        title: `#${number}`,
+        state: "pending",
+        cli: false,
+        unread: false,
+      });
+      number += 1;
+    }
+    return number;
   }
 
   // Returns the number of the first pin that just finished, so the caller can announce it.
@@ -145,25 +210,33 @@ export class PinLayer {
 
   layout(how: PinVisibility): void {
     const view = this.stage.view();
-    const place = (button: HTMLButtonElement, selector: Selector, element: Element | null): void => {
-      const live = element?.isConnected ? elementPoint(element, selector, view) : null;
-      const point = live ?? recordedPoint(selector, view);
-      button.hidden = point === null;
-      if (!point) return;
-      button.style.left = `${point.x}px`;
-      button.style.top = `${point.y}px`;
-    };
     const now = Date.now();
     for (const remote of this.remotes.values()) {
       const shown = (how.visible || how.modeOpen) && (how.showDone || remote.button === how.keep || !this.finishedLongAgo(remote.pin, now));
       if (!shown) remote.button.hidden = true;
-      else place(remote.button, remote.selector, findElement(remote.selector));
+      else this.placeButton(remote.button, remote.selector, findElement(remote.selector), view);
     }
-    for (const local of this.locals.values()) {
-      if (!local.element?.isConnected) local.element = findElement(local.selector);
-      place(local.button, local.selector, local.element);
-    }
+    for (const local of this.locals.values()) this.layoutLocal(local, view);
     this.onLaidOut();
+  }
+
+  private placeButton(button: HTMLButtonElement, selector: Selector, element: Element | null, view: ReturnType<Stage["view"]>): void {
+    const live = element?.isConnected ? elementPoint(element, selector, view) : null;
+    const point = live ?? recordedPoint(selector, view);
+    button.hidden = point === null;
+    if (!point) return;
+    button.style.left = `${point.x}px`;
+    button.style.top = `${point.y}px`;
+  }
+
+  private layoutLocal(local: LocalPin, view: ReturnType<Stage["view"]>): void {
+    if (!local.element?.isConnected) local.element = findElement(local.selector);
+    this.placeButton(local.button, local.selector, local.element, view);
+    for (const item of local.related) {
+      if (!item.button) continue;
+      if (!item.element?.isConnected) item.element = findElement(item.selector);
+      this.placeButton(item.button, item.selector, item.element, view);
+    }
   }
 
   // Milliseconds until the next green pin should disappear, or null when none is waiting.
@@ -183,20 +256,30 @@ export class PinLayer {
   }
 
   private trackStatuses(pins: readonly Pin[]): string[] {
-    const ids = new Set(pins.map((pin) => pin.id));
-    for (const id of this.known.keys()) if (!ids.has(id)) this.known.delete(id);
-    for (const id of this.doneSince.keys()) if (!ids.has(id)) this.doneSince.delete(id);
+    this.pruneTracked(new Set(pins.map((pin) => pin.id)));
     const finished: string[] = [];
     const now = Date.now();
     for (const pin of pins) {
-      const before = this.known.get(pin.id);
-      this.known.set(pin.id, pin.status);
-      const wasActive = before === "pending" || before === "started";
-      if (wasActive && pin.status === "done" && !this.read.has(pin.id)) finished.push(pin.id);
-      if (pin.status !== "done") this.doneSince.delete(pin.id);
-      else if (!this.doneSince.has(pin.id)) this.doneSince.set(pin.id, now);
+      if (this.recordStatus(pin, now)) finished.push(pin.id);
     }
     return finished;
+  }
+
+  private pruneTracked(ids: Set<string>): void {
+    for (const id of this.known.keys()) if (!ids.has(id)) this.known.delete(id);
+    for (const id of this.doneSince.keys()) if (!ids.has(id)) this.doneSince.delete(id);
+  }
+
+  private recordStatus(pin: Pin, now: number): boolean {
+    const before = this.known.get(pin.id);
+    this.known.set(pin.id, pin.status);
+    const wasActive = before === "pending" || before === "started";
+    if (pin.status !== "done") {
+      this.doneSince.delete(pin.id);
+      return false;
+    }
+    if (!this.doneSince.has(pin.id)) this.doneSince.set(pin.id, wasActive ? now : 0);
+    return wasActive && !this.read.has(pin.id);
   }
 
   private upsert(pin: Pin, item: PinItem, index: number, total: number, open: OpenRemote): void {

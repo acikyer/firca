@@ -1,3 +1,4 @@
+import { clampBoxPosition, type DragBounds, enableBoxDrag } from "./boxDrag";
 import { el, setPixels } from "./dom";
 import { pinPoint } from "./pinView";
 import { type Edge, placeBox } from "./position";
@@ -12,6 +13,7 @@ export interface TargetRect {
 
 export interface OpenSpec {
   shell: HTMLElement;
+  handle?: HTMLElement;
   anchor: HTMLButtonElement;
   target(): TargetRect | null;
   offscreen?(): boolean;
@@ -31,6 +33,9 @@ const SHIFT: Record<Edge, [string, string, string]> = {
 export class BoxHost {
   private readonly target = el("div", "frc-target");
   private spec: OpenSpec | null = null;
+  private manualPos: DragBounds | null = null;
+  private stopDrag: (() => void) | null = null;
+  private resizeObserver: ResizeObserver | null = null;
 
   constructor(private readonly scene: HTMLElement) {
     this.target.hidden = true;
@@ -52,9 +57,11 @@ export class BoxHost {
   open(next: OpenSpec): void {
     this.close(true);
     this.spec = next;
+    this.manualPos = null;
     this.scene.append(next.shell);
     next.anchor.classList.add("is-selected");
     next.anchor.setAttribute("aria-expanded", "true");
+    this.attachControls(next);
     this.drawTarget();
     requestAnimationFrame(() => {
       this.place();
@@ -66,6 +73,8 @@ export class BoxHost {
     const closing = this.spec;
     if (!closing) return;
     this.spec = null;
+    this.manualPos = null;
+    this.detachControls();
     const focusTarget = closing.onClose(save, deleteIfEmpty);
     closing.anchor.classList.remove("is-selected");
     closing.anchor.setAttribute("aria-expanded", "false");
@@ -77,7 +86,7 @@ export class BoxHost {
 
   reposition(): void {
     if (!this.spec) return;
-    if (this.spec.offscreen?.()) {
+    if (!this.manualPos && this.spec.offscreen?.()) {
       this.close(true);
       return;
     }
@@ -85,9 +94,36 @@ export class BoxHost {
     this.drawTarget();
   }
 
+  private attachControls(spec: OpenSpec): void {
+    const handle = spec.handle ?? spec.shell.querySelector<HTMLElement>(".frc-box-top");
+    if (handle) {
+      this.stopDrag = enableBoxDrag(spec.shell, handle, (pos) => {
+        this.manualPos = pos;
+        setPixels(spec.shell, { left: pos.x, top: pos.y });
+      });
+    }
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(() => this.place());
+      this.resizeObserver.observe(spec.shell);
+    }
+  }
+
+  private detachControls(): void {
+    this.stopDrag?.();
+    this.stopDrag = null;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+  }
+
   private place(): void {
     const spec = this.spec;
     if (!spec) return;
+    if (this.manualPos) {
+      const clamped = clampBoxPosition(this.manualPos.x, this.manualPos.y, spec.shell.offsetWidth, spec.shell.offsetHeight);
+      this.manualPos = clamped;
+      setPixels(spec.shell, { left: clamped.x, top: clamped.y });
+      return;
+    }
     const view = currentView();
     const pin = pinPoint(spec.anchor);
     const placed = placeBox({

@@ -99,6 +99,33 @@ describe("route: send", () => {
     expect(body.attachments.map((f) => f.name)).toEqual(["oge-2.png", "oge-3.png", "f0", "f1", "f2"]);
   });
 
+  it("names reference extra crops clearly alongside target extra crops", async () => {
+    const h = harness(() => ok("request_created", { id: "r", status: "pending", agent: null, agent_app: null }));
+    const reqMeta = {
+      ...meta(),
+      extra_items: [
+        { role: "reference" as const, selector: selector(10, 10) },
+        { selector: selector(10, 20) },
+      ],
+    };
+    await route(h.deps, { type: "send", meta: reqMeta, files: [] }, sender);
+    const body = h.request.mock.calls[0]?.[1] as { attachments: { name: string }[] };
+    expect(body.attachments.map((f) => f.name)).toEqual(["referans.png", "oge-3.png"]);
+  });
+
+  it("uses pre-captured extraImages for cross-tab references without recropping them", async () => {
+    const h = harness(() => ok("request_created", { id: "r", status: "pending", agent: null, agent_app: null }));
+    const reqMeta = {
+      ...meta(),
+      extra_items: [{ role: "reference" as const, url: "https://other.test/page", selector: selector(10, 10) }],
+    };
+    const pre = { name: "referans.png", mime: "image/png", data: "QUJD" };
+    await route(h.deps, { type: "send", meta: reqMeta, files: [], extraImages: { 0: pre } }, sender);
+    const body = h.request.mock.calls[0]?.[1] as { attachments: { name: string; data: string }[] };
+    expect(body.attachments).toEqual([{ name: "referans.png", mime: "image/png", data: "QUJD" }]);
+    expect(h.image.crops).toHaveLength(1);
+  });
+
   it("sends no extra crop when five user files fill the quota", async () => {
     const h = harness(() => ok("request_created", { id: "r", status: "pending", agent: null, agent_app: null }));
     const files = Array.from({ length: 5 }, (_, i) => ({ name: `f${i}`, mime: "text/plain", data: "QUJD" }));

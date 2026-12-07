@@ -187,6 +187,20 @@ func attachments(n int) []protocol.File {
 	return out
 }
 
+func TestExtraItemRoleValidation(t *testing.T) {
+	for _, role := range []string{"", protocol.RoleTarget, protocol.RoleReference} {
+		p := goodPayload()
+		p.Meta.ExtraItems = []protocol.ExtraItem{{Role: role, Selector: p.Meta.Selector}}
+		if _, _, err := Request(p); err != nil {
+			t.Fatalf("role %q rejected: %v", role, err)
+		}
+	}
+	p := goodPayload()
+	p.Meta.ExtraItems = []protocol.ExtraItem{{Role: "other", Selector: p.Meta.Selector}}
+	_, _, err := Request(p)
+	wantCode(t, err, "invalid")
+}
+
 func TestRequestNormalizesFileNameAndMime(t *testing.T) {
 	p := goodPayload()
 	p.Attachments = []protocol.File{{Name: "../a<b>.TXT", Mime: "Text/Plain; charset=utf-8", Data: []byte{1}}}

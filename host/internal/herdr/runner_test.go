@@ -18,6 +18,7 @@ import (
 const helperEnv = "FIRCA_HELPER_MODE"
 
 // TestHelperProcess is the child process of the runner tests; it does nothing in a normal test run.
+// kural-muaf(GO_EMPTY_TEST): alt surec test yardimcisi, dogrulama cagiran testlerde yapilir
 func TestHelperProcess(t *testing.T) {
 	mode := os.Getenv(helperEnv)
 	if mode == "" {

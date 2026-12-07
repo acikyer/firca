@@ -27,14 +27,36 @@ async function toFile(name: string, blob: Blob): Promise<WireFile> {
   return { name, mime: "image/png", data: bytesToBase64(new Uint8Array(await blob.arrayBuffer())) };
 }
 
-async function extraCrops(image: CapturedImage, meta: RequestMeta, quota: number): Promise<WireFile[]> {
+function extraCropName(item: ExtraItem, index: number, refIndex: number, refTotal: number): string {
+  if (item.role === "reference") {
+    return refTotal > 1 ? `referans-${refIndex}.png` : "referans.png";
+  }
+  return `oge-${index + 2}.png`;
+}
+
+async function extraCrops(
+  image: CapturedImage,
+  meta: RequestMeta,
+  quota: number,
+  extraImages?: Record<number, WireFile>,
+): Promise<WireFile[]> {
   const files: WireFile[] = [];
   const items: ExtraItem[] = meta.extra_items ?? [];
+  const refTotal = items.filter((item) => item.role === "reference").length;
+  let refIndex = 0;
   for (const [index, item] of items.entries()) {
+    if (item.role === "reference") refIndex += 1;
     if (files.length >= quota) break;
+    const name = extraCropName(item, index, refIndex, refTotal);
+    const pre = extraImages?.[index];
+    if (pre) {
+      files.push({ ...pre, name });
+      continue;
+    }
+    if (item.url) continue;
     const area = cropArea(item.selector, meta.viewport);
     if (!intersectsView(area)) continue;
-    files.push(await toFile(`oge-${index + 2}.png`, await image.crop(area)));
+    files.push(await toFile(name, await image.crop(area)));
   }
   return files;
 }
@@ -55,10 +77,15 @@ export interface CreateRequestBody {
   attachments: WireFile[];
 }
 
-async function assemble(meta: RequestMeta, files: WireFile[], image: CapturedImage): Promise<CreateRequestBody> {
+async function assemble(
+  meta: RequestMeta,
+  files: WireFile[],
+  image: CapturedImage,
+  extraImages?: Record<number, WireFile>,
+): Promise<CreateRequestBody> {
   const quota = Math.max(0, MAX_ATTACHMENTS - files.length);
   const crop = await toFile("crop.png", await image.crop(cropArea(meta.selector, meta.viewport)));
-  const extras = quota > 0 ? await extraCrops(image, meta, quota) : [];
+  const extras = quota > 0 ? await extraCrops(image, meta, quota, extraImages) : [];
   return {
     meta,
     screenshot: await toFile("screenshot.png", image.png),
@@ -72,12 +99,13 @@ export async function buildCreateRequest(
   userFiles: WireFile[],
   windowId: number | undefined,
   deps: SendDeps,
+  extraImages?: Record<number, WireFile>,
 ): Promise<CreateRequestBody> {
   const files = parseAttachments(userFiles);
   if (!files) throw new CodedError("attachment", "attachments are invalid");
   const image = await captureImage(windowId, deps);
   try {
-    return await assemble(meta, files, image);
+    return await assemble(meta, files, image, extraImages);
   } finally {
     image.close();
   }

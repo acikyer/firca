@@ -1,9 +1,13 @@
-import type { PickerState, TabMessage } from "./contract";
+import type { CrossRefResult, PickerState, TabMessage } from "./contract";
 import type { PageStateStore } from "./pageState";
 
 export interface TabHandlers {
   refresh: () => void;
   copy: (text: string) => Promise<boolean>;
+  crossRefStart?: () => void;
+  crossRefStop?: () => void;
+  crossRefPicked?: (result: CrossRefResult) => void;
+  crossRefCancelled?: () => void;
 }
 
 type Respond = (reply: unknown) => void;
@@ -37,6 +41,22 @@ export function handleTabMessage(
     case "copy_text":
       void handlers.copy(message.text).then((copied) => respond({ copied }));
       return true;
+    case "cross_ref_start":
+      handlers.crossRefStart?.();
+      respond({ ok: true });
+      return false;
+    case "cross_ref_stop":
+      handlers.crossRefStop?.();
+      respond({ ok: true });
+      return false;
+    case "cross_ref_picked":
+      handlers.crossRefPicked?.({ selector: message.selector, url: message.url, image: message.image });
+      respond({ ok: true });
+      return false;
+    case "cross_ref_cancelled":
+      handlers.crossRefCancelled?.();
+      respond({ ok: true });
+      return false;
     default:
       return false;
   }

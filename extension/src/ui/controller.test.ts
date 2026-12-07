@@ -325,20 +325,16 @@ describe("page UI", () => {
     vi.useRealTimers();
   });
 
-  it("gives a pin already finished on load its 10 seconds, shows it with the setting and keeps an open card's pin", () => {
-    vi.useFakeTimers({ toFake: FAKED });
+  it("hides a pin already finished on load immediately, shows it with the setting and keeps an open card's pin", () => {
     const store = mount(services(), [pin("a", "done", 1)]);
     root = shadow();
     const a = root.querySelector<HTMLElement>(".frc-pin")!;
-    expect(a.hidden).toBe(false);
-    vi.advanceTimersByTime(10_000);
     expect(a.hidden).toBe(true);
     store.setShowDone(true);
     expect(a.hidden).toBe(false);
     a.click();
     store.setShowDone(false);
     expect(a.hidden).toBe(false);
-    vi.useRealTimers();
   });
 
   it("starts a finished pin's 10 seconds again when it reruns", () => {

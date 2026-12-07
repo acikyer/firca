@@ -19,12 +19,14 @@ interface Drag {
 }
 
 export interface PickerHooks {
-  pick(element: Element, x: number, y: number): void;
+  pick(element: Element, x: number, y: number, shiftKey: boolean): void;
   area(rect: AreaRect): void;
   stateChanged(): void;
   notify(text: string, durationMs: number): void;
   boxOpen(): boolean;
   closeBox(): void;
+  cancelReference(): void;
+  shiftReleased(): void;
   exit(): void;
 }
 
@@ -34,6 +36,7 @@ export class Picker {
   private readonly box = el("div", "frc-area-box");
   private open = false;
   private area = false;
+  private reference = false;
   private drag: Drag | null = null;
   private swallowUntil = 0;
 
@@ -47,10 +50,13 @@ export class Picker {
       stage.scene.append(node);
     }
     document.addEventListener("pointerdown", this.onDown, true);
+    document.addEventListener("mousedown", this.onMouse, true);
     document.addEventListener("pointermove", this.onMove, true);
     document.addEventListener("pointerup", this.onUp, true);
+    document.addEventListener("mouseup", this.onMouse, true);
     document.addEventListener("click", this.onClick, true);
     document.addEventListener("keydown", this.onKey, true);
+    document.addEventListener("keyup", this.onKeyUp, true);
   }
 
   isOpen(): boolean {
@@ -59,6 +65,24 @@ export class Picker {
 
   isArea(): boolean {
     return this.area;
+  }
+
+  isReference(): boolean {
+    return this.reference;
+  }
+
+  setReference(on: boolean): void {
+    this.reference = on;
+    this.highlight.classList.toggle("is-reference", on);
+    if (on) {
+      this.area = false;
+      this.hud.setPath(t("hud.reference_hint"));
+    } else if (this.open) {
+      this.hud.setPath(t("hud.hover_empty"));
+    }
+    this.hideHover();
+    this.syncCursor();
+    this.hooks.stateChanged();
   }
 
   toggleArea(): void {
@@ -73,6 +97,8 @@ export class Picker {
       return;
     }
     this.area = false;
+    this.reference = false;
+    this.highlight.classList.remove("is-reference");
     this.drag = null;
     this.box.hidden = true;
     this.hideHover();
@@ -81,10 +107,13 @@ export class Picker {
 
   destroy(): void {
     document.removeEventListener("pointerdown", this.onDown, true);
+    document.removeEventListener("mousedown", this.onMouse, true);
     document.removeEventListener("pointermove", this.onMove, true);
     document.removeEventListener("pointerup", this.onUp, true);
+    document.removeEventListener("mouseup", this.onMouse, true);
     document.removeEventListener("click", this.onClick, true);
     document.removeEventListener("keydown", this.onKey, true);
+    document.removeEventListener("keyup", this.onKeyUp, true);
   }
 
   private setArea(on: boolean): void {
@@ -112,7 +141,7 @@ export class Picker {
     this.highlight.hidden = false;
     setPixels(this.highlight, { left: rect.left - view.offsetX, top: rect.top - view.offsetY, width: rect.width, height: rect.height });
     this.tip.hidden = false;
-    this.tip.textContent = t("picker.hover_hint");
+    this.tip.textContent = t(this.reference ? "picker.reference_hint" : "picker.hover_hint");
     setPixels(this.tip, { left: rect.left - view.offsetX, top: Math.max(8, rect.top - view.offsetY - TIP_GAP) });
     this.hud.setPath(describeElement(target));
   }
@@ -122,11 +151,17 @@ export class Picker {
     return !target || target === this.stage.host || target === document.documentElement ? null : target;
   }
 
+  private readonly onMouse = (event: MouseEvent): void => {
+    if (!this.open || event.button !== 0 || this.stage.owns(event)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+
   private readonly onDown = (event: PointerEvent): void => {
     if (!this.open || event.button !== 0 || this.stage.owns(event)) return;
-    if (!this.area && !event.shiftKey) return;
     event.preventDefault();
-    event.stopPropagation();
+    event.stopImmediatePropagation();
+    if (!this.area && !event.shiftKey) return;
     this.drag = { x0: event.clientX, y0: event.clientY, x1: event.clientX, y1: event.clientY, active: false };
   };
 
@@ -188,29 +223,34 @@ export class Picker {
   private readonly onClick = (event: MouseEvent): void => {
     if (Date.now() < this.swallowUntil) {
       event.preventDefault();
-      event.stopPropagation();
+      event.stopImmediatePropagation();
       return;
     }
     if (!this.open || event.button !== 0 || this.stage.owns(event)) return;
     if (this.area) {
       event.preventDefault();
-      event.stopPropagation();
+      event.stopImmediatePropagation();
       return;
     }
     const target = this.pointTarget(event);
     if (!target) return;
     event.preventDefault();
-    event.stopPropagation();
+    event.stopImmediatePropagation();
     this.hideHover();
-    this.hooks.pick(target, event.clientX, event.clientY);
+    this.hooks.pick(target, event.clientX, event.clientY, event.shiftKey);
   };
 
   private readonly onKey = (event: KeyboardEvent): void => {
     if (event.key !== "Escape" || event.isComposing) return;
-    if (!this.hooks.boxOpen() && !this.open) return;
+    if (!this.reference && !this.hooks.boxOpen() && !this.open) return;
     event.preventDefault();
-    event.stopPropagation();
-    if (this.hooks.boxOpen()) this.hooks.closeBox();
+    event.stopImmediatePropagation();
+    if (this.reference) this.hooks.cancelReference();
+    else if (this.hooks.boxOpen()) this.hooks.closeBox();
     else this.hooks.exit();
+  };
+
+  private readonly onKeyUp = (event: KeyboardEvent): void => {
+    if (event.key === "Shift" && this.open) this.hooks.shiftReleased();
   };
 }

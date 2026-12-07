@@ -60,11 +60,12 @@ async function sendRequest(
   deps: RouterDeps,
   meta: RequestMeta,
   files: WireFile[],
+  extraImages: Record<number, WireFile> | undefined,
   sender: Sender,
 ): Promise<ReplyBodies["send"]> {
   const target = meta.target_agent ?? (await readTargetAgent());
   const withTarget: RequestMeta = target === undefined ? meta : { ...meta, target_agent: target };
-  const body = await buildCreateRequest(withTarget, files, sender.windowId, deps.send);
+  const body = await buildCreateRequest(withTarget, files, sender.windowId, deps.send, extraImages);
   const created: Created = await deps.call("create_request", "request_created", body, SEND_TIMEOUT_MS);
   const result = { id: created.id, status: created.status, agent: created.agent, agent_app: created.agent_app };
   if (created.status !== "undelivered" || !created.prompt) return result;
@@ -101,7 +102,7 @@ async function dispatch(deps: RouterDeps, message: ExtMessage, sender: Sender): 
   const { call } = deps;
   switch (message.type) {
     case "send":
-      return sendRequest(deps, message.meta, message.files, sender);
+      return sendRequest(deps, message.meta, message.files, message.extraImages, sender);
     case "list_pins":
       return handlePins(deps, message.url, sender);
     case "list_agents":
@@ -122,6 +123,8 @@ async function dispatch(deps: RouterDeps, message: ExtMessage, sender: Sender): 
       return call<{ version: string }>("ping", "pong");
     case "delete_rule":
       return call("delete_rule", "rule_deleted", { id: message.id });
+    default:
+      throw new CodedError("invalid", `unrouted message type: ${message.type}`);
   }
 }
 

@@ -110,6 +110,18 @@ export const en = {
   "settings.host_running": "Running · version {version}",
   "settings.rules_failed": "Site rules could not be loaded.",
   "settings.rule_remove_failed": "The rule could not be removed.",
+  "button.add_reference": "Pick reference",
+  "button.add_reference_tab": "From another tab",
+  "button.remove_related": "Remove item",
+  "note.role_reference": "Reference",
+  "note.role_target": "Item {n}",
+  "picker.reference_hint": "Click to pick reference · Esc to cancel",
+  "hud.reference_hint": "Click a reference element (Esc to cancel)",
+  "toast.multi_selected": "{n} items selected · release Shift to write note",
+  "toast.reference_added": "Reference point added",
+  "toast.reference_tab_wait": "Switch to the tab you want to pick a reference from",
+  "toast.reference_tab_added": "Reference added from another tab",
+  "toast.extra_limit": "At most 10 extra items can be added.",
 } as const;
 
 export type MessageKey = keyof typeof en;

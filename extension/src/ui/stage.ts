@@ -29,6 +29,19 @@ export function currentView(): ViewBox {
   };
 }
 
+export function bindViewportEvents(cb: () => void): () => void {
+  window.addEventListener("scroll", cb, true);
+  window.addEventListener("resize", cb);
+  window.visualViewport?.addEventListener("resize", cb);
+  window.visualViewport?.addEventListener("scroll", cb);
+  return () => {
+    window.removeEventListener("scroll", cb, true);
+    window.removeEventListener("resize", cb);
+    window.visualViewport?.removeEventListener("resize", cb);
+    window.visualViewport?.removeEventListener("scroll", cb);
+  };
+}
+
 // A closed shadow root keeps page styles out and page scripts from reaching the UI.
 export function createStage(): Stage {
   const host = document.createElement("firca-root");

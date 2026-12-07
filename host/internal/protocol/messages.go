@@ -104,9 +104,17 @@ type Viewport struct {
 	ScrollY          *float64 `json:"scroll_y"`
 }
 
-// ExtraItem is an additional marked element with its own note.
+// ExtraItem roles distinguish target elements from reference points.
+const (
+	RoleTarget    = "target"
+	RoleReference = "reference"
+)
+
+// ExtraItem is an additional marked element with its own note and optional role.
 type ExtraItem struct {
 	Note     string   `json:"note,omitempty"`
+	Role     string   `json:"role,omitempty"`
+	URL      string   `json:"url,omitempty"`
 	Selector Selector `json:"selector"`
 }
 
