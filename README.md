@@ -1,21 +1,33 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/firca-yatay-koyu.png">
-  <img src="docs/assets/firca-yatay.png" alt="Firca" height="64">
+  <img src="docs/assets/firca-yatay.png" alt="Fırça" height="64">
 </picture>
 
-Mark an element on any web page, write a note, and send it to your coding agent.
+**Türkçe** | [English](README.en.md)
 
-<img src="docs/assets/onizleme.png" alt="Firca extension marking a button on a web page and sending a note to a coding agent" width="720">
+Herhangi bir web sayfasındaki öğeyi işaretle, notunu yaz ve kodlama ajanına gönder.
 
-# Firca
+<img src="docs/assets/onizleme.png" alt="Fırça uzantısı bir web sayfasındaki öğeyi işaretleyip kodlama ajanına not gönderiyor" width="720">
 
-Firca lets you mark an element on any web page, write a note, and send the request to an AI coding agent.
+# Fırça
 
-> Status: early development. Interfaces and behavior will change.
+Fırça, günlük tarayıcından herhangi bir sayfa öğesini veya alanı işaretleyip ekran görüntüsü, kırpılmış öğe görseli, seçici ve konsol/ağ hatalarıyla birlikte doğrudan yapay zekâ kodlama ajanına göndermeni sağlar.
 
-## Install
+> Durum: aktif geliştirme aşamasında. Arayüzler ve davranışlar değişebilir.
 
-**Windows:** download `firca-setup-windows-amd64.exe` (or `-arm64`) from [Releases](https://github.com/acikyer/firca/releases/latest) and run it. SmartScreen warns because the file is unsigned: choose **More info → Run anyway**. No administrator rights are needed. Then follow the three steps on screen.
+## Özellikler
+
+- **Öğe ve alan seçimi:** Sayfada tek tıkla öğe seç veya **Alan seç** (`Shift + Sürükle`) ile dikdörtgen alan çiz.
+- **Referans noktası seçimi:** Not kutusundan çıkmadan aynı sayfadan (**Referans seç**) veya başka bir Chrome sekmesinden (**Başka sekmeden**) canlı referans noktası seç; hedef ve referans ayrı başlıklar ve ayrı kırpılmış görsellerle ajana gider.
+- **Çoklu seçim (`Shift + Tıkla`):** Birden fazla noktayı art arda seçip tek not kutusunda, her öğe için ayrı kırpılmış görselle tek mesajda gönder.
+- **Sürüklenebilir kutu ve modal koruması:** Açılan not kutusunu üst çubuktan tutup ekranın istediğin yerine taşı; modal ve açılır menüler içindeki öğelere not yazarken menüler kapanmaz.
+- **Dosya ekleme ve `Ctrl+V`:** Ataş ikonu, sürükle-bırak veya **`Ctrl+V`** ile panodaki ekran görüntülerini/dosyaları (`PNG, JPG, WebP, GIF, PDF, TXT, JSON`) nota ekle.
+- **Canlı durum işaretleri:** Sırada, çalışıyor, onay bekliyor ve tamamlandı durumlarını ajan özetiyle birlikte sayfa üzerinde takip et.
+- **Herdr olmadan da çalışır:** Herdr kapalıysa tam talimatı hazırlar, görselleri diske kaydeder ve istemi panona kopyalar.
+
+## Kurulum
+
+**Windows:** [Releases](https://github.com/acikyer/firca/releases/latest) sayfasından `firca-setup-windows-amd64.exe` (veya `-arm64`) dosyasını indirip çalıştır. Dosya imzasız olduğu için SmartScreen uyarı verebilir: **Ek bilgi → Yine de çalıştır** seçeneğini seç. Yönetici yetkisi gerekmez; ekrandaki üç adımı izle.
 
 **macOS / Linux:**
 
@@ -23,63 +35,64 @@ Firca lets you mark an element on any web page, write a note, and send the reque
 curl -fsSL https://github.com/acikyer/firca/releases/latest/download/install.sh | sh
 ```
 
-The script downloads the right `firca-setup` for your CPU, checks it against `SHA256SUMS` and runs it. Downloading this way sets no quarantine flag, so Gatekeeper stays quiet. If you download the binary in a browser instead, run `xattr -d com.apple.quarantine firca-setup-macos-*` once.
+Betik işlemcine uygun `firca-setup` dosyasını indirir, `SHA256SUMS` ile doğrular ve çalıştırır. Bu yöntem karantina bayrağı eklemediği için Gatekeeper sessiz kalır. İkiliyi tarayıcıdan indirdiysen bir kez `xattr -d com.apple.quarantine firca-setup-macos-*` çalıştır.
 
-`firca-setup` copies the local program and the extension into your user folder, registers the local program with every installed supported browser, opens the browser's extensions page and copies the extension folder path to your clipboard. Then you do the last step yourself:
+`firca-setup` yerel programı ve uzantıyı kullanıcı klasörüne kopyalar, desteklenen tüm yüklü tarayıcılara kaydeder, uzantılar sayfasını açar ve uzantı klasör yolunu panona kopyalar. Son adımı sen yaparsın:
 
-1. Turn on **Developer mode** (top right).
-2. Click **Load unpacked**.
-3. Paste the folder path into the folder window:
-   - **macOS:** press **Cmd+Shift+G**, paste (**Cmd+V**), press **Enter**, then click **Select**. The folder is under `Library`, which Finder hides, so this shortcut is the way in.
-   - **Linux:** press **Ctrl+L**, paste (**Ctrl+V**), press **Enter**, then choose the folder.
-   - **Windows:** paste (**Ctrl+V**) into the window's address bar and choose the folder.
+1. Sağ üstten **Geliştirici modu (Developer mode)** seçeneğini aç.
+2. **Paketlenmemiş öğe yükle (Load unpacked)** butonuna tıkla.
+3. Panodaki klasör yolunu açılan pencereye yapıştır:
+   - **macOS:** **Cmd+Shift+G** yap, yapıştır (**Cmd+V**), **Enter**'a bas ve **Seç**'e tıkla (`Library` gizli olduğu için bu kısayol gerekir).
+   - **Linux:** **Ctrl+L** yap, yapıştır (**Ctrl+V**), **Enter**'a bas ve klasörü seç.
+   - **Windows:** Adres çubuğuna yapıştır (**Ctrl+V**) ve klasörü seç.
 
-Why by hand: Chrome does not let a program install an extension that is not in the Chrome Web Store, so Firca is distributed outside the store and Developer mode is required.
+Neden elle yükleniyor: Chrome, Chrome Web Store dışındaki bir uzantıyı dış programların otomatik yüklemesine izin vermez; bu yüzden Geliştirici modu gerekir.
 
-**Update:** run `firca-setup` again, then press ↻ on the Firca card in the extensions page.
+**Güncelleme:** `firca-setup` programını yeniden çalıştır, ardından uzantılar sayfasında Fırça kartındaki **↻** (yenile) düğmesine bas.
 
-**Uninstall:** run `firca-setup uninstall`, then remove the extension from the browser. Your saved requests stay on disk unless you add `--purge`.
+**Kaldırma:** `firca-setup uninstall` çalıştır ve uzantıyı tarayıcıdan kaldır. `--purge` eklemediğin sürece kayıtlı isteklerin diskte kalır.
 
-**Supported browsers:** Google Chrome, Microsoft Edge, Brave and Chromium on Windows, macOS and Linux; Vivaldi and Chrome Beta on macOS and Linux; Chrome Canary on macOS. Choose a subset with `firca-setup --browser chrome,edge`. Other Chromium browsers (Opera, Arc) are not registered because their native messaging locations are not documented.
+**Desteklenen tarayıcılar:** Windows, macOS ve Linux'ta Google Chrome, Microsoft Edge, Brave ve Chromium; macOS ve Linux'ta Vivaldi ve Chrome Beta; macOS'ta Chrome Canary. Belirli tarayıcıları seçmek için `firca-setup --browser chrome,edge` kullanabilirsin.
 
-## How it works
+## Nasıl çalışır?
 
-Firca has two parts:
+Fırça iki parçadan oluşur:
 
-- A **browser extension** (`extension/`, Manifest V3, TypeScript).
-- A **local program** (`host/`, Go) that the extension talks to through [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging): length-prefixed JSON over stdin/stdout. There is no HTTP server, no port and no token.
+- **Tarayıcı uzantısı** (`extension/`, Manifest V3, TypeScript).
+- **Yerel program** (`host/`, Go): Uzantıyla [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) (stdin/stdout üzerinden uzunluk önekli JSON) aracılığıyla konuşur. HTTP sunucusu, açık port veya token yoktur.
 
-Pick an element on a page (**Alt+Shift+F**, **Ctrl+Shift+F** on macOS, or the toolbar button), write a note and send it. With Herdr running, Firca lists your coding agents and sends the request to the one you choose. Without Herdr, Firca writes the full prompt, saves attachments to disk and copies the prompt to your clipboard so you can paste it into any agent.
+Sayfada **Alt+Shift+F** (macOS'ta **Ctrl+Shift+F**) ya da araç çubuğu ikonuyla seçim modunu aç, öğeyi işaretle, notunu yaz ve gönder. Herdr açıksa çalışan ajanların listelenir ve seçtiğin ajana doğrudan iletilir.
 
-## Privacy
+## Gizlilik
 
-Everything stays on your machine. Firca makes no network requests of its own. Requests and attachments are stored locally and deleted 24 hours after their last activity; a running job is never deleted. Screenshots of a finished job are deleted at once.
+Her şey kendi bilgisayarında kalır. Fırça kendi başına hiçbir ağ isteği yapmaz. İstekler ve ekler yerel diskte tutulur ve son hareketten 24 saat sonra silinir; çalışan bir iş asla silinmez. Tamamlanan işlerin ekran görüntüleri anında silinir.
 
-## Conflict with the old Firca
+## Eski Fırça ile çakışma
 
-An older Firca extension with a different ID uses the same shortcut. Remove it from the extensions page; `firca-setup` warns when it finds one.
+Farklı kimliğe sahip eski Fırça uzantısı aynı kısayolu kullanır. Uzantılar sayfasından eski sürümü kaldır; `firca-setup` bulduğunda uyarı verir.
 
-## Troubleshooting
+## Sorun giderme
 
-- **"Local program not installed" in the popup:** run `firca-setup` again and reload the extension (↻).
-- **Requests are copied instead of sent:** Herdr is not running or not installed.
-- **The extensions page did not open:** open `chrome://extensions` (or `edge://extensions`, `brave://extensions`) yourself.
+- **Açılır pencerede "Yerel program kurulu değil":** `firca-setup`'ı tekrar çalıştır ve uzantıyı yenile (↻).
+- **İstekler gönderilmek yerine panoya kopyalanıyor:** Herdr açık veya kurulu değildir.
+- **Windows'ta Herdr açık ama "Herdr köprüsüne bağlanılamıyor" hatası:** `herdr-core` yönetici (elevated) terminalden veya SSH oturumundan başlatılmış olabilir. Yönetici terminalinde `hc server stop` çalıştırıp Herdr'ı normal (yönetici olmadan) aç. Detaylar `%APPDATA%\firca\host.log` dosyasındadır.
+- **Uzantılar sayfası açılmadı:** `chrome://extensions` (veya `edge://extensions`, `brave://extensions`) adresini elle aç.
 
-## Install for developers
+## Geliştiriciler için kurulum
 
-Requirements: Go (version in `host/go.mod`), Node 22+. See [CONTRIBUTING.md](CONTRIBUTING.md) for checks.
+Gereksinimler: Go (`host/go.mod` sürümü), Node 22+. Denetimler için [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bak.
 
 ```sh
 npm ci
-node scripts/build-setup.mjs --target windows/amd64   # or linux/amd64, darwin/arm64 ...
+node scripts/build-setup.mjs --target windows/amd64   # veya linux/amd64, darwin/arm64 ...
 ```
 
-To work on the host directly: `cd host && go build -o dist/ ./cmd/firca-host`, load `extension/dist` unpacked, then run `host/dist/firca-host install --browser chrome,edge` (default `all` = installed browsers; `--extension-id <id>` for a build with another key). `firca-host uninstall` undoes it.
+Host üzerinde doğrudan çalışmak için: `cd host && go build -o dist/ ./cmd/firca-host`, `extension/dist` klasörünü paketlenmemiş olarak yükle ve `host/dist/firca-host install --browser chrome,edge` çalıştır (varsayılan `all`; farklı anahtar için `--extension-id <id>`). Kaldırmak için `firca-host uninstall`.
 
-## Trademarks
+## Ticari markalar
 
-Agent icons are used only to identify the matching tool; all trademarks belong to their owners. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Ajan ikonları yalnızca ilgili aracı tanımlamak için kullanılır; tüm ticari markalar kendi sahiplerine aittir. Ayrıntılar: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## License
+## Lisans
 
 [MIT](LICENSE)
