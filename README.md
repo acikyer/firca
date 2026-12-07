@@ -5,14 +5,16 @@
 
 **Türkçe** | [English](README.en.md)
 
-Herhangi bir web sayfasındaki öğeyi işaretle, notunu yaz ve kodlama ajanına gönder.
+Herhangi bir web sayfasındaki öğeyi işaretle, notunu yaz ve **Herdr**'daki kodlama ajanına doğrudan gönder.
 
 <img src="docs/assets/onizleme.png" alt="Fırça uzantısı bir web sayfasındaki öğeyi işaretleyip kodlama ajanına not gönderiyor" width="720">
 
 # Fırça
 
-Fırça, günlük tarayıcından herhangi bir sayfa öğesini veya alanı işaretleyip ekran görüntüsü, kırpılmış öğe görseli, seçici ve konsol/ağ hatalarıyla birlikte doğrudan yapay zekâ kodlama ajanına göndermeni sağlar.
+Fırça, **Herdr (`herdr-app` / `herdr-core`)** üzerinde çalışan yapay zekâ kodlama ajanlarına (Claude Code, Codex, Antigravity vb.) günlük tarayıcından doğrudan görsel talimat göndermek için geliştirilmiş bir tarayıcı uzantısıdır.
 
+> **Gereksinim:** Doğrudan ajana gönderim, ajan seçimi, site kuralları ve canlı durum takibi (sırada / çalışıyor / onay bekliyor / tamamlandı) **yalnızca Herdr (`herdr-app` + `hc`) ile çalışır**. Herdr kurulu veya açık değilse Fırça yine de tam talimatı hazırlayıp görselleri diske kaydeder ve istemi panona kopyalar.
+>
 > Durum: aktif geliştirme aşamasında. Arayüzler ve davranışlar değişebilir.
 
 ## Özellikler

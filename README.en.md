@@ -5,14 +5,16 @@
 
 [Türkçe](README.md) | **English**
 
-Mark an element on any web page, write a note, and send it to your coding agent.
+Mark an element on any web page, write a note, and send it directly to your coding agent running in **Herdr**.
 
 <img src="docs/assets/onizleme.png" alt="Firca extension marking a button on a web page and sending a note to a coding agent" width="720">
 
 # Firca
 
-Firca lets you mark an element or area on any web page, write a note, and send it with screenshots, cropped visuals, selectors, and console/network errors to an AI coding agent.
+Firca is a browser extension built for **Herdr (`herdr-app` / `herdr-core`)** that lets you mark an element or area on any web page and send it—with screenshots, cropped visuals, selectors, and console/network errors—directly to your running AI coding agents (Claude Code, Codex, Antigravity, etc.).
 
+> **Requirement:** Direct delivery to agents, agent selection, site rules, and live pin status (queued / working / awaiting approval / done) **work only with Herdr (`herdr-app` + `hc`)**. If Herdr is not installed or running, Firca falls back to saving the attachments to disk and copying the full prompt to your clipboard.
+>
 > Status: early development. Interfaces and behavior will change.
 
 ## Highlights
