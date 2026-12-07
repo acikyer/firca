@@ -1,4 +1,4 @@
-import type { Agent, ExtMessage, Pin, Reply, Selector } from "../contract";
+import type { Agent, ExtMessage, ItemRole, Pin, Reply, Selector, WireFile } from "../contract";
 import type { BoxHost } from "./boxHost";
 import type { Stage } from "./stage";
 import type { Toast } from "./toast";
@@ -16,12 +16,23 @@ export interface Services {
   refresh(): void;
 }
 
+export interface RelatedItem {
+  key: string;
+  role: ItemRole;
+  url?: string;
+  image?: WireFile;
+  element: Element | null;
+  selector: Selector;
+  button: HTMLButtonElement | null;
+}
+
 export interface LocalPin {
   key: string;
   element: Element | null;
   selector: Selector;
   note: string;
   files: File[];
+  related: RelatedItem[];
   button: HTMLButtonElement;
 }
 
@@ -45,6 +56,9 @@ export interface UiContext {
   hideUi(hidden: boolean): void;
   localPins(): LocalPin[];
   removeLocal(pin: LocalPin): void;
+  startReferencePick(pin: LocalPin, onAdded: () => void): void;
+  startCrossTabReferencePick(pin: LocalPin, onAdded: () => void): void;
+  removeRelated(pin: LocalPin, key: string): void;
   onQueued(): void;
   removeRemote(id: string): void;
   markRead(id: string): void;

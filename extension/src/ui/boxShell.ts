@@ -56,8 +56,11 @@ export function createShell(selector: Selector, announce: (text: string) => void
   root.setAttribute("aria-modal", "false");
   root.setAttribute("aria-label", t("note.aria_title"));
   const top = el("div", "frc-box-top");
+  const grip = el("span", "frc-drag-handle");
+  grip.setAttribute("aria-hidden", "true");
+  grip.innerHTML = ICONS.grip;
   const closeButton = iconButton(ICONS.close, t("button.close_aria"), true);
-  top.append(pathButton(selector, announce), closeButton);
+  top.append(grip, pathButton(selector, announce), closeButton);
   root.append(top);
   root.addEventListener("keydown", (event) => trapTab(event, root, focused));
   return { root, top, closeButton };

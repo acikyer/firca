@@ -84,6 +84,12 @@ func validateExtraItems(items []protocol.ExtraItem) error {
 		return invalid("at most %d extra items are allowed", MaxExtraItems)
 	}
 	for i, item := range items {
+		if item.Role != "" && item.Role != protocol.RoleTarget && item.Role != protocol.RoleReference {
+			return invalid("extra item %d role must be target or reference", i+1)
+		}
+		if item.URL != "" && jsLen(item.URL) > MaxURL {
+			return invalid("extra item %d url exceeds %d characters", i+1, MaxURL)
+		}
 		if jsLen(item.Note) > MaxNote {
 			return invalid("extra item %d note exceeds %d characters", i+1, MaxNote)
 		}

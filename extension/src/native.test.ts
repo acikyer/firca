@@ -79,12 +79,19 @@ describe("NativeClient", () => {
     await expect(pending).rejects.toThrow("host not found");
   });
 
-  it("rejects when posting throws", async () => {
-    const fake = fakePort();
-    fake.postMessage.mockImplementation(() => {
+  it("rejects when posting throws and reconnects on the next request", async () => {
+    const first = fakePort();
+    const second = fakePort();
+    first.postMessage.mockImplementation(() => {
       throw new Error("port closed");
     });
-    await expect(new NativeClient(() => fake.port).request("a")).rejects.toThrow("port closed");
+    const connect = vi.fn().mockReturnValueOnce(first.port).mockReturnValueOnce(second.port);
+    const client = new NativeClient(connect);
+    await expect(client.request("a")).rejects.toThrow("port closed");
+    const retry = client.request("b");
+    expect(connect).toHaveBeenCalledTimes(2);
+    second.emit({ type: "r", id: "2" });
+    expect((await retry).type).toBe("r");
   });
 
   it("connects lazily and reconnects on the next request after a disconnect", async () => {

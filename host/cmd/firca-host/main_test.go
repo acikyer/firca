@@ -130,6 +130,20 @@ func TestServeSurvivesFailingInitialSweep(t *testing.T) {
 	}
 }
 
+func TestServeWritesStartupLineToHostLog(t *testing.T) {
+	dataDir := t.TempDir()
+	if err := serve(strings.NewReader(""), &bytes.Buffer{}, &bytes.Buffer{}, dataDir); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(dataDir, "firca", "host.log")) //nolint:gosec // path is built from a test temp dir
+	if err != nil {
+		t.Fatalf("read host.log: %v", err)
+	}
+	if !strings.Contains(string(raw), "started version="+version) {
+		t.Fatalf("host.log = %q", string(raw))
+	}
+}
+
 func TestResolveDataDirPrefersOverride(t *testing.T) {
 	fail := func() (string, error) { return "", errors.New("config directory must not be read") }
 	got, err := resolveDataDir("D:/custom", fail)

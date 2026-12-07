@@ -32,8 +32,12 @@ export interface Viewport {
   scroll_y: number;
 }
 
+export type ItemRole = "target" | "reference";
+
 export interface ExtraItem {
   note?: string;
+  role?: ItemRole;
+  url?: string;
   selector: Selector;
 }
 
@@ -132,7 +136,7 @@ export interface PinSiteInput {
 }
 
 export type ExtMessage =
-  | { type: "send"; meta: RequestMeta; files: WireFile[] }
+  | { type: "send"; meta: RequestMeta; files: WireFile[]; extraImages?: Record<number, WireFile> }
   | { type: "list_pins"; url: string }
   | { type: "list_agents" }
   | { type: "remove_pin"; id: string }
@@ -142,7 +146,10 @@ export type ExtMessage =
   | { type: "stop_request"; id: string }
   | { type: "list_rules" }
   | { type: "ping" }
-  | { type: "delete_rule"; id: string };
+  | { type: "delete_rule"; id: string }
+  | { type: "cross_ref_request" }
+  | { type: "cross_ref_cancel" }
+  | { type: "cross_ref_complete"; selector: Selector; viewport: Viewport; url: string };
 
 export interface ReplyBodies {
   send: { id: string; status: Status; agent: string | null; agent_app: string | null; copied?: boolean; prompt?: string };
@@ -156,16 +163,29 @@ export interface ReplyBodies {
   list_rules: { rules: SiteRule[] };
   delete_rule: { deleted: boolean };
   ping: { version: string };
+  cross_ref_request: { waiting: boolean };
+  cross_ref_cancel: { cancelled: boolean };
+  cross_ref_complete: { delivered: boolean };
 }
 
 export type Reply<K extends ExtMessage["type"]> = ({ ok: true } & ReplyBodies[K]) | { ok: false; error: ErrorCode };
+
+export interface CrossRefResult {
+  selector: Selector;
+  url: string;
+  image?: WireFile;
+}
 
 export type TabMessage =
   | { type: "picker_get" }
   | { type: "picker_set"; open: boolean }
   | { type: "set_visible"; visible: boolean }
   | { type: "refresh" }
-  | { type: "copy_text"; text: string };
+  | { type: "copy_text"; text: string }
+  | { type: "cross_ref_start" }
+  | { type: "cross_ref_stop" }
+  | ({ type: "cross_ref_picked" } & CrossRefResult)
+  | { type: "cross_ref_cancelled" };
 
 export interface PickerState {
   open: boolean;

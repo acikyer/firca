@@ -1,7 +1,9 @@
 package herdr
 
 import (
+	"bytes"
 	"context"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,6 +18,7 @@ import (
 const helperEnv = "FIRCA_HELPER_MODE"
 
 // TestHelperProcess is the child process of the runner tests; it does nothing in a normal test run.
+// kural-muaf(GO_EMPTY_TEST): alt surec test yardimcisi, dogrulama cagiran testlerde yapilir
 func TestHelperProcess(t *testing.T) {
 	mode := os.Getenv(helperEnv)
 	if mode == "" {
@@ -166,6 +169,7 @@ func useHome(t *testing.T) string {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
+	t.Setenv("LOCALAPPDATA", filepath.Join(home, "AppData", "Local"))
 	return home
 }
 
@@ -209,6 +213,58 @@ func TestBinaryPrefersPath(t *testing.T) {
 	writeCommand(t, filepath.Join(home, ".local", "bin", "hc"))
 	if got := Binary("hc"); got != onPath {
 		t.Fatalf("got %q, want the PATH copy %q", got, onPath)
+	}
+}
+
+func TestWindowsFallbackFindsInstalledBinaries(t *testing.T) {
+	local := t.TempDir()
+	if got := windowsFallback("hc", ""); got != "hc" {
+		t.Fatalf("empty localAppData = %q", got)
+	}
+	if got := windowsFallback("other", local); got != "other" {
+		t.Fatalf("unknown command = %q", got)
+	}
+	if got := windowsFallback("hc", local); got != "hc" {
+		t.Fatalf("missing hc = %q", got)
+	}
+	hcPath := filepath.Join(local, "Programs", "herdr-core", "hc.exe")
+	appPath := filepath.Join(local, "Programs", "herdr-app", "herdr-app.exe")
+	writeCommand(t, hcPath)
+	if err := os.MkdirAll(appPath, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if got := windowsFallback("hc", local); got != hcPath {
+		t.Fatalf("hc = %q, want %q", got, hcPath)
+	}
+	if got := windowsFallback("herdr-app", local); got != "herdr-app" {
+		t.Fatalf("directory should not match: %q", got)
+	}
+	if err := os.Remove(appPath); err != nil {
+		t.Fatal(err)
+	}
+	writeCommand(t, appPath)
+	if got := windowsFallback("herdr-app", local); got != appPath {
+		t.Fatalf("herdr-app = %q, want %q", got, appPath)
+	}
+}
+
+func TestExecRunnerLogsFailureWithoutPromptArguments(t *testing.T) {
+	t.Setenv(helperEnv, "exit3")
+	var buf bytes.Buffer
+	runner := ExecRunner{
+		HCBin:  os.Args[0],
+		Logger: log.New(&buf, "", 0),
+	}
+	out := runner.HC(context.Background(), []string{"-test.run=TestHelperProcess", "--", "secret-user-note"})
+	if out.Code != 3 {
+		t.Fatalf("code = %d, want 3", out.Code)
+	}
+	logged := buf.String()
+	if !strings.Contains(logged, "code=3") || !strings.Contains(logged, "boom") {
+		t.Fatalf("log = %q", logged)
+	}
+	if strings.Contains(logged, "secret-user-note") {
+		t.Fatalf("log leaked extra argument: %q", logged)
 	}
 }
 

@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 )
 
@@ -15,8 +17,9 @@ const (
 	defaultTimeout = 8 * time.Second
 	sendTimeout    = 20 * time.Second
 	// waitDelay bounds how long run waits for pipes held by grandchildren after the deadline.
-	waitDelay = time.Second
-	maxOutput = 4 << 20
+	waitDelay      = time.Second
+	maxOutput      = 4 << 20
+	maxLoggedError = 300
 )
 
 // Output is the result of one command; a command that could not run reports code 1 and the reason in Stderr.
@@ -36,20 +39,24 @@ type Runner interface {
 type ExecRunner struct {
 	HerdrAppBin string
 	HCBin       string
+	Logger      *log.Logger
 }
 
-// NewExecRunner uses herdr-app and hc from PATH, else from the folder Herdr's installer links them into.
+// NewExecRunner uses herdr-app and hc from PATH, else from Herdr's default install folders.
 func NewExecRunner() ExecRunner {
 	return ExecRunner{HerdrAppBin: Binary("herdr-app"), HCBin: Binary("hc")}
 }
 
-// Binary finds a Herdr command on PATH, else in ~/.local/bin, which a browser's bare PATH lacks on macOS and Linux.
+// Binary finds a Herdr command on PATH, else in Herdr's standard install folder when the browser's PATH lacks it.
 func Binary(name string) string {
 	if path, err := exec.LookPath(name); err == nil {
 		return path
 	}
+	if runtime.GOOS == "windows" {
+		return windowsFallback(name, os.Getenv("LOCALAPPDATA"))
+	}
 	home, err := os.UserHomeDir()
-	if runtime.GOOS == "windows" || err != nil {
+	if err != nil {
 		return name
 	}
 	candidate := filepath.Join(home, ".local", "bin", name)
@@ -59,14 +66,61 @@ func Binary(name string) string {
 	return name
 }
 
+func windowsFallback(name, localAppData string) string {
+	if localAppData == "" {
+		return name
+	}
+	folder := ""
+	switch name {
+	case "herdr-app":
+		folder = "herdr-app"
+	case "hc":
+		folder = "herdr-core"
+	default:
+		return name
+	}
+	candidate := filepath.Join(localAppData, "Programs", folder, name+".exe")
+	if info, err := os.Stat(candidate); err == nil && !info.IsDir() { //nolint:gosec // candidate is a fixed binary under LOCALAPPDATA\Programs
+		return candidate
+	}
+	return name
+}
+
 // HerdrApp runs herdr-app with the default timeout.
 func (r ExecRunner) HerdrApp(ctx context.Context, args []string) Output {
-	return run(ctx, r.HerdrAppBin, args, defaultTimeout)
+	out := run(ctx, r.HerdrAppBin, args, defaultTimeout)
+	r.logFailure(r.HerdrAppBin, args, out)
+	return out
 }
 
 // HC runs hc; "send" gets a longer timeout.
 func (r ExecRunner) HC(ctx context.Context, args []string) Output {
-	return run(ctx, r.HCBin, args, hcTimeout(args))
+	out := run(ctx, r.HCBin, args, hcTimeout(args))
+	r.logFailure(r.HCBin, args, out)
+	return out
+}
+
+func (r ExecRunner) logFailure(bin string, args []string, out Output) {
+	if r.Logger == nil || out.Code == 0 {
+		return
+	}
+	sub := ""
+	if len(args) > 0 {
+		sub = " " + args[0]
+	}
+	r.Logger.Printf("herdr: %s%s failed (code=%d): %s", filepath.Base(bin), sub, out.Code, compactError(out))
+}
+
+func compactError(out Output) string {
+	msg := strings.TrimSpace(out.Stderr)
+	if msg == "" {
+		msg = strings.TrimSpace(out.Stdout)
+	}
+	msg = strings.Join(strings.Fields(msg), " ")
+	if len(msg) <= maxLoggedError {
+		return msg
+	}
+	return strings.ToValidUTF8(msg[:maxLoggedError], "") + "..."
 }
 
 func hcTimeout(args []string) time.Duration {

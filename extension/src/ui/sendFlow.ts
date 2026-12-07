@@ -11,6 +11,7 @@ export interface SendInput {
   note: string;
   selector: Selector;
   extraItems?: ExtraItem[];
+  extraImages?: Record<number, WireFile>;
   files: File[];
   agent: string | undefined;
   errors: string[];
@@ -66,7 +67,8 @@ function buildMeta(input: SendInput): RequestMeta {
 
 export async function submitRequest(send: Send, input: SendInput): Promise<Reply<"send">> {
   const files = await toWire(input.files);
-  return send({ type: "send", meta: buildMeta(input), files });
+  const hasExtraImages = input.extraImages && Object.keys(input.extraImages).length > 0;
+  return send({ type: "send", meta: buildMeta(input), files, extraImages: hasExtraImages ? input.extraImages : undefined });
 }
 
 // The screenshot must not contain the Firca UI itself; pins stay visible on purpose.

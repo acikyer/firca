@@ -38,7 +38,7 @@ async function start(): Promise<void> {
     fetchPins: () => fetchPagePins(location.href, sendToBackground, store.setPins),
   });
 
-  mountUi(store, {
+  const ui = mountUi(store, {
     send: sendToBackground,
     readTarget: readTargetAgent,
     writeTarget: writeTargetAgent,
@@ -57,7 +57,19 @@ async function start(): Promise<void> {
     if (isLanguagePreference(language)) setLanguage(language);
   });
   chrome.runtime.onMessage.addListener((message: TabMessage, _sender, respond) =>
-    handleTabMessage(message, store, { refresh: () => void poller.poll(), copy: copyText }, respond),
+    handleTabMessage(
+      message,
+      store,
+      {
+        refresh: () => void poller.poll(),
+        copy: copyText,
+        crossRefStart: () => ui.startCrossRefTarget(),
+        crossRefStop: () => ui.stopCrossRefTarget(),
+        crossRefPicked: (result) => ui.receiveCrossRef(result),
+        crossRefCancelled: () => ui.cancelCrossRefWait(),
+      },
+      respond,
+    ),
   );
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") void poller.poll();

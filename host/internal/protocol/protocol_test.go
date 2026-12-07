@@ -9,6 +9,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/acikyer/firca/host/internal/nativemsg"
 )
@@ -41,8 +42,9 @@ func TestServePingPongAndSurvivesBadInput(t *testing.T) {
 	if err := Serve(in, &out, echoHandler); err != nil {
 		t.Fatal(err)
 	}
-	wantTypes := []string{TypeError, TypeError, TypePong}
-	for i, want := range wantTypes {
+	wantByID := map[string]string{"a": TypeError, "": TypeError, "b": TypePong}
+	gotByID := map[string]string{}
+	for i := range len(wantByID) {
 		raw, err := nativemsg.Read(&out)
 		if err != nil {
 			t.Fatalf("response %d: %v", i, err)
@@ -51,12 +53,80 @@ func TestServePingPongAndSurvivesBadInput(t *testing.T) {
 		if err := json.Unmarshal(raw, &resp); err != nil {
 			t.Fatal(err)
 		}
-		if resp.Type != want {
-			t.Fatalf("response %d type = %q, want %q", i, resp.Type, want)
+		gotByID[resp.ID] = resp.Type
+	}
+	for id, want := range wantByID {
+		if gotByID[id] != want {
+			t.Fatalf("response id=%q type = %q, want %q", id, gotByID[id], want)
 		}
 	}
 	if _, err := nativemsg.Read(&out); !errors.Is(err, io.EOF) {
 		t.Fatalf("extra output: %v", err)
+	}
+}
+
+func TestServeHandlesFastRequestWhileSlowRequestRuns(t *testing.T) {
+	inR, inW := io.Pipe()
+	outR, outW := io.Pipe()
+	releaseSlow := make(chan struct{})
+	slowStarted := make(chan struct{})
+	handler := func(raw []byte) Response {
+		var req Request
+		if err := json.Unmarshal(raw, &req); err != nil {
+			return ErrorResponse("", CodeInvalid, "bad")
+		}
+		if req.Type == "slow" {
+			close(slowStarted)
+			<-releaseSlow
+			return Response{Type: "slow_done", ID: req.ID}
+		}
+		return Response{Type: TypePong, ID: req.ID}
+	}
+	done := make(chan error, 1)
+	go func() { done <- Serve(inR, outW, handler) }()
+
+	if err := nativemsg.Write(inW, []byte(`{"type":"slow","id":"1"}`)); err != nil {
+		t.Fatal(err)
+	}
+	<-slowStarted
+	if err := nativemsg.Write(inW, []byte(`{"type":"ping","id":"2"}`)); err != nil {
+		t.Fatal(err)
+	}
+
+	firstCh := make(chan Request, 1)
+	go func() {
+		raw, err := nativemsg.Read(outR)
+		if err != nil {
+			return
+		}
+		var resp Request
+		if err := json.Unmarshal(raw, &resp); err == nil {
+			firstCh <- resp
+		}
+	}()
+	select {
+	case resp := <-firstCh:
+		if resp.ID != "2" || resp.Type != TypePong {
+			t.Fatalf("first response = %+v, want ping id=2", resp)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("fast request was blocked behind slow request")
+	}
+
+	close(releaseSlow)
+	raw, err := nativemsg.Read(outR)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var second Request
+	if err := json.Unmarshal(raw, &second); err != nil || second.ID != "1" || second.Type != "slow_done" {
+		t.Fatalf("second response = %+v err = %v", second, err)
+	}
+	if err := inW.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
 	}
 }
 

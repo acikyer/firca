@@ -79,11 +79,15 @@ func viewportLine(v protocol.Viewport) string {
 func fileLines(files []File) []string {
 	lines := make([]string, 0, len(files))
 	for _, f := range files {
-		switch f.Kind {
-		case kindCrop:
+		switch {
+		case f.Kind == kindCrop:
 			lines = append(lines, "- Kırpılmış öğe görüntüsü: "+f.Path)
-		case kindScreenshot:
+		case f.Kind == kindScreenshot:
 			lines = append(lines, "- Tam ekran görüntüsü: "+f.Path)
+		case strings.HasPrefix(f.Name, "referans"):
+			lines = append(lines, "- Referans öğe kırpılmış görüntüsü ("+f.Name+"): "+f.Path)
+		case strings.HasPrefix(f.Name, "oge-"):
+			lines = append(lines, "- Ek öğe kırpılmış görüntüsü ("+f.Name+"): "+f.Path)
 		default:
 			lines = append(lines, "- Ek ("+f.Name+", "+f.Mime+"): "+f.Path)
 		}
@@ -91,12 +95,7 @@ func fileLines(files []File) []string {
 	return lines
 }
 
-// itemLines describes one marked element; index 0 means the single primary element.
-func itemLines(sel protocol.Selector, index int, note string) []string {
-	heading := "İşaretlenen öğe (bağlam; isteğin kapsamı bu öğeden geniş olabilir):"
-	if index > 0 {
-		heading = "Öğe " + strconv.Itoa(index) + ":"
-	}
+func itemBlock(heading string, sel protocol.Selector, note string) []string {
 	lines := []string{heading}
 	if trimmed := jstext.Trim(note); trimmed != "" {
 		lines = append(lines, "- Not: "+trimmed)
@@ -111,11 +110,77 @@ func itemLines(sel protocol.Selector, index int, note string) []string {
 	return append(lines, "- XPath: "+sel.XPath)
 }
 
+func countRoles(items []protocol.ExtraItem) (targets, refs int) {
+	for _, item := range items {
+		if item.Role == protocol.RoleReference {
+			refs++
+		} else {
+			targets++
+		}
+	}
+	return targets, refs
+}
+
+func primaryHeading(extraTargets, refs int) string {
+	switch {
+	case refs > 0 && extraTargets > 0:
+		return "Hedef öğe 1 (değişecek):"
+	case refs > 0:
+		return "Hedef öğe (değişecek):"
+	case extraTargets > 0:
+		return "Öğe 1:"
+	default:
+		return "İşaretlenen öğe (bağlam; isteğin kapsamı bu öğeden geniş olabilir):"
+	}
+}
+
+func extraHeading(item protocol.ExtraItem, targetNum, refNum, refs int) string {
+	if item.Role == protocol.RoleReference {
+		if refs > 1 {
+			return "Referans öğe " + strconv.Itoa(refNum) + " (örnek / hizalama / konum):"
+		}
+		return "Referans öğe (örnek / hizalama / konum):"
+	}
+	if refs > 0 {
+		return "Hedef öğe " + strconv.Itoa(targetNum) + ":"
+	}
+	return "Öğe " + strconv.Itoa(targetNum) + ":"
+}
+
+func appendUntrustedItem(lines []string, item protocol.ExtraItem, targetNum, refNum, refs int) []string {
+	text := orEmpty(item.Selector.Text)
+	if item.Role == protocol.RoleReference {
+		prefix := "Referans öğe"
+		if refs > 1 {
+			prefix += " " + strconv.Itoa(refNum)
+		}
+		if item.URL != "" {
+			lines = append(lines, prefix+" kaynak URL: "+item.URL)
+		}
+		if text != "" {
+			lines = append(lines, prefix+" metni: "+text)
+		}
+		return lines
+	}
+	if item.URL != "" {
+		lines = append(lines, "Öğe "+strconv.Itoa(targetNum)+" kaynak URL: "+item.URL)
+	}
+	if text != "" {
+		lines = append(lines, "Öğe "+strconv.Itoa(targetNum)+" metni: "+text)
+	}
+	return lines
+}
+
 func untrustedBody(meta protocol.RequestMeta) string {
 	lines := []string{"URL: " + meta.URL, "Başlık: " + meta.Title, "Öğe metni: " + orEmpty(meta.Selector.Text)}
-	for i, item := range meta.ExtraItems {
-		if text := orEmpty(item.Selector.Text); text != "" {
-			lines = append(lines, "Öğe "+strconv.Itoa(i+2)+" metni: "+text)
+	_, refs := countRoles(meta.ExtraItems)
+	targetNum, refNum := 2, 1
+	for _, item := range meta.ExtraItems {
+		lines = appendUntrustedItem(lines, item, targetNum, refNum, refs)
+		if item.Role == protocol.RoleReference {
+			refNum++
+		} else {
+			targetNum++
 		}
 	}
 	if len(meta.Errors) > 0 {
@@ -137,10 +202,7 @@ func SummaryLabel(id string) string {
 // Build renders the prompt for a stored request.
 func Build(in Input) string {
 	meta := in.Meta
-	primaryIndex := 0
-	if len(meta.ExtraItems) > 0 {
-		primaryIndex = 1
-	}
+	extraTargets, refs := countRoles(meta.ExtraItems)
 	lines := []string{
 		"[Fırça] Chrome'dan bir sayfa öğesi için not gönderildi:", "",
 		"Talimat:", jstext.Trim(meta.Note), "",
@@ -150,10 +212,16 @@ func Build(in Input) string {
 		"Görseller / Ekler (yerel dosya yolları; incelemek için dosyaları oku):")
 	lines = append(lines, fileLines(in.Files)...)
 	lines = append(lines, "")
-	lines = append(lines, itemLines(meta.Selector, primaryIndex, "")...)
-	for i, item := range meta.ExtraItems {
+	lines = append(lines, itemBlock(primaryHeading(extraTargets, refs), meta.Selector, "")...)
+	targetNum, refNum := 2, 1
+	for _, item := range meta.ExtraItems {
 		lines = append(lines, "")
-		lines = append(lines, itemLines(item.Selector, i+2, item.Note)...)
+		lines = append(lines, itemBlock(extraHeading(item, targetNum, refNum, refs), item.Selector, item.Note)...)
+		if item.Role == protocol.RoleReference {
+			refNum++
+		} else {
+			targetNum++
+		}
 	}
 	body := untrustedBody(meta)
 	quote := fence(body)

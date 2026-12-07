@@ -1,0 +1,125 @@
+.frc-box {
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+.frc-box-top {
+  cursor: grab;
+  user-select: none;
+}
+.frc-box.is-dragging .frc-box-top {
+  cursor: grabbing;
+}
+.frc-drag-handle {
+  width: 18px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  color: var(--frc-text-3);
+  flex-shrink: 0;
+  opacity: 0.7;
+  transition: color 120ms ease, opacity 120ms ease;
+}
+.frc-drag-handle svg {
+  width: 14px;
+  height: 14px;
+}
+.frc-box-top:hover .frc-drag-handle {
+  color: var(--frc-text-2);
+  opacity: 1;
+}
+
+.frc-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.frc-related-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 130, 246, 0.32);
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--frc-text-2);
+  font: 500 11px/16px var(--frc-mono);
+}
+.frc-related-chip[data-role="reference"] {
+  border-color: rgba(168, 85, 247, 0.42);
+  background: rgba(168, 85, 247, 0.14);
+}
+.frc-related-tag {
+  font: 600 10px/14px var(--frc-font);
+  color: var(--frc-blue-text);
+  flex-shrink: 0;
+}
+.frc-related-chip[data-role="reference"] .frc-related-tag {
+  color: #c084fc;
+}
+.frc-related-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+.frc-related-chip button {
+  border: 0;
+  background: transparent;
+  color: var(--frc-text-3);
+  cursor: pointer;
+  font: 600 12px/1 var(--frc-font);
+  padding: 0;
+  flex-shrink: 0;
+}
+.frc-related-chip button:hover {
+  color: var(--frc-text);
+}
+
+.frc-box-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.frc-ref-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  background: rgba(168, 85, 247, 0.1);
+  color: #d8b4fe;
+  font: 500 11.5px/16px var(--frc-font);
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+.frc-ref-btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+.frc-ref-btn:hover:not(:disabled) {
+  background: rgba(168, 85, 247, 0.2);
+  border-color: rgba(168, 85, 247, 0.58);
+  color: #f3e8ff;
+}
+.frc-ref-btn:focus-visible {
+  outline: 2px solid #a855f7;
+  outline-offset: 2px;
+}
+.frc-ref-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.frc-pin[data-role="reference"] .disc {
+  background: #9333ea;
+  color: #ffffff;
+  --ring: rgba(168, 85, 247, 0.38);
+}
+.frc-highlight.is-reference {
+  border-color: #a855f7;
+  background: rgba(168, 85, 247, 0.1);
+}
