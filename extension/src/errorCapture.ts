@@ -1,5 +1,6 @@
 import { addEntry, type ErrorEntry, recentErrors } from "./errorLog";
 import { ERRORS_REQUEST_EVENT, ERRORS_RESPONSE_EVENT } from "./errorBridge";
+import { installReactInspector } from "./reactInspect";
 
 function shortUrl(raw: string): string {
   try {
@@ -96,6 +97,7 @@ function install(): void {
   window.addEventListener(ERRORS_REQUEST_EVENT, () => {
     window.dispatchEvent(new CustomEvent(ERRORS_RESPONSE_EVENT, { detail: recentErrors(entries, Date.now()) }));
   });
+  installReactInspector();
 }
 
 const GUARD = Symbol.for("firca.errorCapture");

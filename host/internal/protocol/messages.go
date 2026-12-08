@@ -86,13 +86,15 @@ type Position struct {
 
 // Selector identifies a marked element.
 type Selector struct {
-	CSS      *string   `json:"css,omitempty"`
-	XPath    string    `json:"xpath"`
-	Text     *string   `json:"text,omitempty"`
-	Tag      string    `json:"tag"`
-	Name     string    `json:"name"`
-	Path     []string  `json:"path"`
-	Position *Position `json:"position"`
+	CSS       *string   `json:"css,omitempty"`
+	XPath     string    `json:"xpath"`
+	Text      *string   `json:"text,omitempty"`
+	Tag       string    `json:"tag"`
+	Name      string    `json:"name"`
+	Path      []string  `json:"path"`
+	Component *string   `json:"component,omitempty"`
+	Source    *string   `json:"source,omitempty"`
+	Position  *Position `json:"position"`
 }
 
 // Viewport describes the page viewport at marking time.

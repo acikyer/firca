@@ -76,40 +76,28 @@ func (s *Store) Discard(id string) error {
 	return s.removeRequestFiles([]string{id})
 }
 
-// Finish marks a started request done, keeps an existing answer and deletes its files; a request the user removed meanwhile stays archived.
+// Finish marks a started request done and keeps its answer and files until Sweep; a request removed meanwhile stays archived.
 func (s *Store) Finish(id, answer string) error {
-	finished := false
 	_, err := s.updateWhere(id, true, func(r *Record) {
 		if r.Status != protocol.StatusStarted {
 			return
 		}
-		finished = true
 		r.Status = protocol.StatusDone
 		if r.Answer == nil {
 			r.Answer = &answer
 		}
-		r.Files = nil
 	})
-	if err != nil || !finished {
-		return err
-	}
-	return s.removeRequestFiles([]string{id})
+	return err
 }
 
-// ForcedFinish is Finish with the stop semantics: the new answer wins over an older one.
+// ForcedFinish is Finish with the stop semantics: the new answer wins over an older one while files stay until Sweep.
 func (s *Store) ForcedFinish(id, answer string) error {
-	finished := false
 	_, err := s.update(id, func(r *Record) {
 		if r.Status != protocol.StatusStarted {
 			return
 		}
-		finished = true
 		r.Status = protocol.StatusDone
 		r.Answer = &answer
-		r.Files = nil
 	})
-	if err != nil || !finished {
-		return err
-	}
-	return s.removeRequestFiles([]string{id})
+	return err
 }

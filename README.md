@@ -24,6 +24,8 @@ Fırça, **Herdr (`herdr-app` / `herdr-core`)** üzerinde çalışan yapay zekâ
 - **Çoklu seçim (`Shift + Tıkla`):** Birden fazla noktayı art arda seçip tek not kutusunda, her öğe için ayrı kırpılmış görselle tek mesajda gönder.
 - **Sürüklenebilir kutu ve modal koruması:** Açılan not kutusunu üst çubuktan tutup ekranın istediğin yerine taşı; modal ve açılır menüler içindeki öğelere not yazarken menüler kapanmaz.
 - **Dosya ekleme ve `Ctrl+V`:** Ataş ikonu, sürükle-bırak veya **`Ctrl+V`** ile panodaki ekran görüntülerini/dosyaları (`PNG, JPG, WebP, GIF, PDF, TXT, JSON`) nota ekle.
+- **Ekran çözünürlüğü seçici:** Hem araç çubuğu popup'ından hem alt HUD çubuğundan mobil (`360×800`, `390×844`, `430×932` popup pencere), tablet (`768×1024`, `1024×768`) ve masaüstü (`1280×800`, `1440×900`, `1920×1080`) boyutlarına geçip tek tıkla sıfırla.
+- **React bileşen ve kaynak dosya tespiti:** React uygulamalarında geçici ID'leri (`radix-`, `_r_` vb.) eler, bileşen yolunu ve geliştirme modunda kaynak dosya/satır numarasını doğrudan ajana iletir.
 - **Canlı durum işaretleri:** Sırada, çalışıyor, onay bekliyor ve tamamlandı durumlarını ajan özetiyle birlikte sayfa üzerinde takip et.
 - **Herdr olmadan da çalışır:** Herdr kapalıysa tam talimatı hazırlar, görselleri diske kaydeder ve istemi panona kopyalar.
 
@@ -67,7 +69,7 @@ Sayfada **Alt+Shift+F** (macOS'ta **Ctrl+Shift+F**) ya da araç çubuğu ikonuyl
 
 ## Gizlilik
 
-Her şey kendi bilgisayarında kalır. Fırça kendi başına hiçbir ağ isteği yapmaz. İstekler ve ekler yerel diskte tutulur ve son hareketten 24 saat sonra silinir; çalışan bir iş asla silinmez. Tamamlanan işlerin ekran görüntüleri anında silinir.
+Her şey kendi bilgisayarında kalır. Fırça kendi başına hiçbir ağ isteği yapmaz. İstekler ve görseller yerel diskte tutulur ve son hareketten **72 saat** sonra otomatik silinir; çalışan bir iş asla silinmez.
 
 ## Eski Fırça ile çakışma
 

@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import { button, el, iconNode, labeledButton } from "../ui/dom";
 import { ICONS } from "../ui/icons";
 import { fillAgentOptions } from "../ui/agentPicker";
+import { fillViewportSelect } from "../ui/viewportSelect";
 import { createSwitch, shortcutBar } from "../pages/widgets";
 import { hostMissingCard } from "../pages/hostMissing";
 import { type Connection, effectiveTarget, pinnableAgent, type PopupData } from "./model";
@@ -15,6 +16,8 @@ export interface PopupActions {
   setTarget(agent: string): Promise<void>;
   pinSite(): Promise<boolean>;
   openInHerdr(agent: string): Promise<boolean>;
+  resizeViewport?(presetId: string): Promise<boolean>;
+  resetViewport?(): Promise<boolean>;
   clearDone(): Promise<void>;
   openSettings(): void;
 }
@@ -105,6 +108,30 @@ export function agentCard(data: PopupData, actions: PopupActions): HTMLElement {
   const pair = el("div", "frc-pair");
   pair.append(pin, open);
   card.append(label, select, pair);
+  return card;
+}
+
+export function viewportCard(data: PopupData, actions: PopupActions): HTMLElement {
+  const card = el("div", "frc-group");
+  const label = el("label", "frc-section-label", t("viewport.label"));
+  label.htmlFor = "viewport-size";
+  const select = el("select", "frc-select");
+  select.id = "viewport-size";
+  select.disabled = !data.supported;
+  fillViewportSelect(select, false);
+  const reset = button("frc-btn secondary", t("viewport.reset"));
+  reset.disabled = !data.supported;
+  select.addEventListener("change", () => {
+    const presetId = select.value;
+    select.value = "";
+    if (presetId) void actions.resizeViewport?.(presetId);
+  });
+  reset.addEventListener("click", () => {
+    void actions.resetViewport?.();
+  });
+  const row = el("div", "frc-pair");
+  row.append(select, reset);
+  card.append(label, row);
   return card;
 }
 

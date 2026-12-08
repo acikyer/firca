@@ -24,6 +24,8 @@ Firca is a browser extension built for **Herdr (`herdr-app` / `herdr-core`)** th
 - **Multi-select (`Shift + Click`):** Select multiple elements in sequence and send them together in a single note with a crop for each item.
 - **Draggable note box & modal shield:** Drag the note box anywhere by its top bar; interacting with Firca does not close underlying page modals or dropdowns.
 - **File attachments & `Ctrl+V` paste:** Attach files via the paperclip button, drag-and-drop, or paste clipboard screenshots directly (`PNG, JPG, WebP, GIF, PDF, TXT, JSON`).
+- **Viewport resolution picker:** Switch to mobile (`360×800`, `390×844`, `430×932` in a popup window), tablet (`768×1024`, `1024×768`), or desktop (`1280×800`, `1440×900`, `1920×1080`) from either the popup or HUD, and reset in one click.
+- **React component & source detection:** Filters out ephemeral IDs (`radix-`, `_r_`, etc.) and includes the React component path plus dev `_debugSource` file/line in the prompt.
 - **Live pin status:** Track queued, working, awaiting approval, and finished pins with the agent's one-sentence summary right on the page.
 - **Works with or without Herdr:** When Herdr is not running, Firca writes the prompt and attachments to disk and copies the prompt to your clipboard.
 
@@ -67,7 +69,7 @@ Pick an element on a page (**Alt+Shift+F**, **Ctrl+Shift+F** on macOS, or the to
 
 ## Privacy
 
-Everything stays on your machine. Firca makes no network requests of its own. Requests and attachments are stored locally and deleted 24 hours after their last activity; a running job is never deleted. Screenshots of a finished job are deleted at once.
+Everything stays on your machine. Firca makes no network requests of its own. Requests and screenshots are stored locally and deleted **72 hours** after their last activity; a running job is never deleted.
 
 ## Conflict with the old Firca
 

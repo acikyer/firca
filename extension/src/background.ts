@@ -6,6 +6,7 @@ import { captureVisibleTab, openCapture } from "./imaging";
 import { NativeClient } from "./native";
 import { type RouterDeps, route } from "./router";
 import { saveStatus } from "./status";
+import { createWindowResizer } from "./windowResize";
 
 const client = new NativeClient();
 const deps: RouterDeps = {
@@ -24,6 +25,26 @@ const crossRef = createCrossRefCoordinator({
     if (windowId !== undefined) await chrome.windows.update(windowId, { focused: true });
   },
 });
+
+const resizer = createWindowResizer({
+  getWindow: async (windowId) => chrome.windows.get(windowId),
+  updateWindow: async (windowId, info) => {
+    await chrome.windows.update(windowId, info);
+  },
+  createPopup: async (url, width, height) => {
+    await chrome.windows.create({ url, type: "popup", width, height });
+  },
+  activeTabUrl: async (windowId) => {
+    const [tab] = await chrome.tabs.query({ active: true, windowId });
+    return tab?.url;
+  },
+});
+
+async function resolveWindowId(senderWindowId: number | undefined): Promise<number | undefined> {
+  if (senderWindowId !== undefined) return senderWindowId;
+  const current = await chrome.windows.getLastFocused();
+  return current?.id;
+}
 
 async function checkHost(): Promise<void> {
   try {
@@ -80,6 +101,10 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   void crossRef.onTabRemoved(tabId);
 });
 
+chrome.windows.onRemoved.addListener((windowId) => {
+  resizer.forget(windowId);
+});
+
 chrome.runtime.onMessage.addListener((message: ExtMessage, sender, reply) => {
   if (message?.type === "cross_ref_request") {
     reply({ ok: true, waiting: crossRef.request(sender.tab?.id, sender.tab?.windowId) });
@@ -91,6 +116,18 @@ chrome.runtime.onMessage.addListener((message: ExtMessage, sender, reply) => {
   }
   if (message?.type === "cross_ref_complete") {
     void crossRef.complete(sender.tab?.id, sender.tab?.windowId, message).then((delivered) => reply({ ok: true, delivered }));
+    return true;
+  }
+  if (message?.type === "resize_viewport") {
+    void resolveWindowId(sender.tab?.windowId)
+      .then((windowId) => resizer.apply({ ...message, windowId }))
+      .then((resized) => reply({ ok: true, resized }));
+    return true;
+  }
+  if (message?.type === "reset_viewport") {
+    void resolveWindowId(sender.tab?.windowId)
+      .then((windowId) => resizer.reset(windowId))
+      .then((reset) => reply({ ok: true, reset }));
     return true;
   }
   if (!ROUTED.has(message?.type)) return false;

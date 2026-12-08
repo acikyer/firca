@@ -160,7 +160,7 @@ func TestRemoveRefreshesLastActivityOfArchivedRecord(t *testing.T) {
 	if n, err := f.store.Sweep(); err != nil || n != 0 {
 		t.Fatalf("archived record swept early: n=%d err=%v", n, err)
 	}
-	f.clock.advance(22*time.Hour + time.Second)
+	f.clock.advance(Retention - 2*time.Hour + time.Second)
 	if n, err := f.store.Sweep(); err != nil || n != 1 {
 		t.Fatalf("archived record kept: n=%d err=%v", n, err)
 	}
@@ -170,7 +170,7 @@ func TestSweepNeverRemovesRunningRequests(t *testing.T) {
 	f := newFixture(t)
 	running, idle := f.create(), f.create()
 	f.setStatus(running.ID, protocol.StatusStarted)
-	f.clock.advance(72 * time.Hour)
+	f.clock.advance(Retention + time.Hour)
 	n, err := f.store.Sweep()
 	if err != nil || n != 1 {
 		t.Fatalf("n=%d err=%v", n, err)
@@ -187,7 +187,7 @@ func TestSweepKeepsRecordWhoseFilesCannotBeDeleted(t *testing.T) {
 	f := newFixture(t)
 	held, free := f.create(), f.create()
 	release := holdAttachments(t, f.dir, held.ID)
-	f.clock.advance(25 * time.Hour)
+	f.clock.advance(Retention + time.Hour)
 	n, err := f.store.Sweep()
 	if err == nil || n != 1 {
 		t.Fatalf("n=%d err=%v, want one removal and a failure", n, err)
@@ -217,7 +217,7 @@ func TestSweepRemovesArchivedRunningRequestAfterRetention(t *testing.T) {
 	if err := f.store.Remove(rec.ID); err != nil {
 		t.Fatal(err)
 	}
-	f.clock.advance(25 * time.Hour)
+	f.clock.advance(Retention + time.Hour)
 	n, err := f.store.Sweep()
 	if err != nil || n != 1 {
 		t.Fatalf("n=%d err=%v", n, err)
@@ -258,7 +258,7 @@ func TestSweepRemovesOldOrphanDirectoriesOnly(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	stale := f.clock.now().Add(-25 * time.Hour)
+	stale := f.clock.now().Add(-(Retention + time.Hour))
 	if err := os.Chtimes(old, stale, stale); err != nil {
 		t.Fatal(err)
 	}
@@ -279,7 +279,7 @@ func TestSweepRemovesOldOrphanDirectoriesOnly(t *testing.T) {
 func TestRunSweeperRemovesExpiredRequests(t *testing.T) {
 	f := newFixture(t)
 	rec := f.create()
-	f.clock.advance(25 * time.Hour)
+	f.clock.advance(Retention + time.Hour)
 	ctx, cancel := contextWithCancel(t)
 	done := make(chan struct{})
 	go func() {

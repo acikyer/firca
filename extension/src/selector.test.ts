@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { installReactInspector } from "./reactInspect";
 import { buildSelector } from "./selector";
 
 function place(el: Element, x: number, y: number, w: number, h: number): void {
@@ -73,5 +74,25 @@ describe("buildSelector", () => {
     const selector = buildSelector(el, 500, -500);
     expect(selector.position.ratio_x).toBe(1);
     expect(selector.position.ratio_y).toBe(0);
+  });
+
+  it("ignores ephemeral radix/react IDs and captures React component + source metadata", () => {
+    installReactInspector();
+    document.body.innerHTML = '<button id="radix-_r_5i_">Kaydet</button>';
+    const btn = first("button");
+    place(btn, 1, 1, 80, 30);
+    function AmountCell() {}
+    function KasaPage() {}
+    (btn as unknown as Record<string, unknown>).__reactFiber$test = {
+      type: "button",
+      _debugSource: { fileName: "D:\\projeler\\app\\src\\pages\\KasaPage.tsx", lineNumber: 42 },
+      return: { type: AmountCell, return: { type: KasaPage, return: null } },
+    };
+    const selector = buildSelector(btn, 10, 10);
+    expect(selector.css).toBeUndefined();
+    expect(selector.xpath).not.toContain("radix-");
+    expect(selector.component).toBe("KasaPage › AmountCell");
+    expect(selector.source).toBe("src/pages/KasaPage.tsx:42");
+    expect(btn.hasAttribute("data-firca-inspect")).toBe(false);
   });
 });

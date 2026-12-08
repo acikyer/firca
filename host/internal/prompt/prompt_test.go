@@ -80,3 +80,36 @@ func TestBuildLabelsTargetAndReferenceItems(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildCompactAndReactMetadata(t *testing.T) {
+	w, h, dpr := 1200.0, 800.0, 1.0
+	comp, src := "KasaPage › AmountCell", "src/pages/KasaPage.tsx:42"
+	in := Input{
+		ID:      "abcd1234-ef56",
+		Compact: true,
+		Meta: protocol.RequestMeta{
+			URL:      "https://example.com/kasa",
+			Title:    "Kasa",
+			Note:     "Rengi koyulaştır",
+			Viewport: protocol.Viewport{Width: &w, Height: &h, DevicePixelRatio: &dpr},
+			Selector: protocol.Selector{
+				Tag: "span", Name: "tutar", XPath: "//span[1]", Path: []string{"main", "tutar"},
+				Component: &comp, Source: &src,
+			},
+		},
+	}
+	got := Build(in)
+	if strings.Contains(got, "Kapsam ve kesinlik:") {
+		t.Fatalf("compact prompt should omit boilerplate scope rules:\n%s", got)
+	}
+	for _, want := range []string{
+		"[Fırça] Yeni not:",
+		"- React bileşeni: KasaPage › AmountCell",
+		"- Kaynak dosya: src/pages/KasaPage.tsx:42",
+		"Son satır: Fırça özeti abcd1234: <tek cümle>",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("expected compact prompt to contain %q\n--- got ---\n%s", want, got)
+		}
+	}
+}

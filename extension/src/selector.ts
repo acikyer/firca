@@ -1,4 +1,5 @@
 import type { Selector } from "./contract";
+import { readReactInfo } from "./reactInspect";
 
 const PRIORITY_DATA = ["data-testid", "data-test", "data-cy", "data-qa", "data-id", "data-name"];
 const SKIPPED_DATA = new Set(["data-reactid", "data-reactroot", "data-react-checksum"]);
@@ -7,11 +8,12 @@ const LANDMARK_TAGS = new Set(["main", "nav", "header", "footer", "form", "aside
 const MAX_TEXT = 80;
 const MAX_PATH_PARTS = 4;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const GENERATED_ID = /^(?:ember|react|vue|ng|mui|css|svelte|radix|headlessui|chakra|rc|floating-ui|react-aria|downshift|aria)[-_:]|^_r_|^:r/i;
 
 function isStableId(id: string): boolean {
   if (id.length < 1 || id.length > 80) return false;
   if (/^\d/.test(id) || id.includes(":")) return false;
-  if (/^(ember|react|vue|ng|mui|css|svelte)[-_]?\d/i.test(id)) return false;
+  if (GENERATED_ID.test(id)) return false;
   if (UUID.test(id) || /^[0-9a-f]{16,}$/i.test(id)) return false;
   return !/__[A-Za-z0-9]{5,}$/.test(id);
 }
@@ -135,6 +137,7 @@ export function buildSelector(el: Element, clickX: number, clickY: number, doc: 
   const view = doc.defaultView;
   const text = shortText(el);
   const tag = el.tagName.toLowerCase();
+  const react = readReactInfo(el, doc);
   return {
     css: cssSelector(el, doc),
     xpath: xpathOf(el, doc),
@@ -142,6 +145,8 @@ export function buildSelector(el: Element, clickX: number, clickY: number, doc: 
     tag,
     name: (el.getAttribute("aria-label")?.trim() || text || tag).slice(0, 120),
     path: buildPath(el),
+    component: react.component,
+    source: react.source,
     position: {
       x: rect.left + (view?.scrollX ?? 0),
       y: rect.top + (view?.scrollY ?? 0),

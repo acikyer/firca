@@ -1,6 +1,7 @@
 import { t } from "../i18n";
 import { button, el, iconNode } from "./dom";
 import { ICONS } from "./icons";
+import { fillViewportSelect, RESET_VALUE } from "./viewportSelect";
 
 export interface HudState {
   open: boolean;
@@ -11,6 +12,8 @@ export interface HudState {
 
 export interface HudHandlers {
   toggleArea(): void;
+  resizeViewport?(presetId: string): void;
+  resetViewport?(): void;
   clear(): void;
   exit(): void;
   sendAll(): void;
@@ -33,11 +36,21 @@ export function createHud(scene: HTMLElement, handlers: HudHandlers): Hud {
   root.hidden = true;
   const path = el("span", "frc-hud-path", t("hud.hover_empty"));
   const areaBtn = button("frc-btn secondary frc-hud-area-btn");
+  const sizeSelect = el("select", "frc-hud-size");
+  sizeSelect.setAttribute("aria-label", t("viewport.label"));
+  fillViewportSelect(sizeSelect, true);
+  sizeSelect.addEventListener("change", () => {
+    const value = sizeSelect.value;
+    sizeSelect.value = "";
+    if (!value) return;
+    if (value === RESET_VALUE) handlers.resetViewport?.();
+    else handlers.resizeViewport?.(value);
+  });
   const divider = el("span", "frc-hud-divider");
   const sendAll = button("frc-btn primary");
   const clear = button("frc-btn ghost");
   const exit = button("frc-btn secondary");
-  root.append(el("span", "frc-hud-dot"), el("span", "frc-hud-title"), path, areaBtn, divider, sendAll, clear, exit);
+  root.append(el("span", "frc-hud-dot"), el("span", "frc-hud-title"), path, areaBtn, sizeSelect, divider, sendAll, clear, exit);
   areaBtn.addEventListener("click", handlers.toggleArea);
   sendAll.addEventListener("click", handlers.sendAll);
   clear.addEventListener("click", handlers.clear);
