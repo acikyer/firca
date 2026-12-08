@@ -12,12 +12,24 @@ import (
 	"github.com/acikyer/firca/host/internal/validate"
 )
 
-func promptInput(rec store.Record) prompt.Input {
+func promptInput(rec store.Record, compact bool) prompt.Input {
 	files := make([]prompt.File, 0, len(rec.Files))
 	for _, f := range rec.Files {
 		files = append(files, prompt.File{Kind: f.Kind, Name: f.Name, Mime: f.Mime, Path: f.Path})
 	}
-	return prompt.Input{ID: rec.ID, Meta: rec.Meta, Files: files}
+	return prompt.Input{ID: rec.ID, Meta: rec.Meta, Files: files, Compact: compact}
+}
+
+func (s *Service) isAgentPrimed(address string) bool {
+	s.primedMu.Lock()
+	defer s.primedMu.Unlock()
+	return s.primedAgents[address]
+}
+
+func (s *Service) markAgentPrimed(address string) {
+	s.primedMu.Lock()
+	defer s.primedMu.Unlock()
+	s.primedAgents[address] = true
 }
 
 func herdrFailure(err error) error {
@@ -42,10 +54,9 @@ func (s *Service) undelivered(rec store.Record, text string) (protocol.RequestCr
 func (s *Service) deliver(parent context.Context, rec store.Record) (protocol.RequestCreatedPayload, error) {
 	ctx, cancel := context.WithTimeout(parent, s.deliveryTimeout)
 	defer cancel()
-	text := prompt.Build(promptInput(rec))
 	listing := s.agents.ListAgents(ctx)
 	if !listing.Reachable {
-		return s.undelivered(rec, text)
+		return s.undelivered(rec, prompt.Build(promptInput(rec, false)))
 	}
 	rules, err := s.store.Rules()
 	if err != nil {
@@ -59,13 +70,15 @@ func (s *Service) deliver(parent context.Context, rec store.Record) (protocol.Re
 	if err != nil {
 		return protocol.RequestCreatedPayload{}, err
 	}
+	text := prompt.Build(promptInput(rec, s.isAgentPrimed(agent.Address)))
 	turn, err := s.agents.Deliver(ctx, agent, text)
 	if err != nil && ctx.Err() != nil {
-		return s.undelivered(rec, text)
+		return s.undelivered(rec, prompt.Build(promptInput(rec, false)))
 	}
 	if err != nil {
 		return protocol.RequestCreatedPayload{}, err
 	}
+	s.markAgentPrimed(agent.Address)
 	done, err := s.store.MarkStarted(rec.ID, store.Delivery{Agent: agent.Address, AgentApp: agent.App, Turn: turn})
 	if err != nil {
 		return protocol.RequestCreatedPayload{}, err

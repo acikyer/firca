@@ -26,6 +26,8 @@ export function createActions(data: PopupData, rerender: () => Promise<void>): P
       return reply.ok;
     },
     openInHerdr: async (agent) => (await sendToBackground({ type: "open_in_herdr", agent })).ok,
+    resizeViewport: async (presetId) => (await sendToBackground({ type: "resize_viewport", presetId, url: data.url ?? undefined })).ok,
+    resetViewport: async () => (await sendToBackground({ type: "reset_viewport" })).ok,
     clearDone: async () => {
       if (data.url === null) return;
       const reply = await sendToBackground({ type: "clear_done", url: data.url });

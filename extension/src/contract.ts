@@ -21,6 +21,8 @@ export interface Selector {
   tag: string;
   name: string;
   path: string[];
+  component?: string;
+  source?: string;
   position: Position;
 }
 
@@ -149,7 +151,9 @@ export type ExtMessage =
   | { type: "delete_rule"; id: string }
   | { type: "cross_ref_request" }
   | { type: "cross_ref_cancel" }
-  | { type: "cross_ref_complete"; selector: Selector; viewport: Viewport; url: string };
+  | { type: "cross_ref_complete"; selector: Selector; viewport: Viewport; url: string }
+  | { type: "resize_viewport"; presetId: string; url?: string; innerWidth?: number; innerHeight?: number }
+  | { type: "reset_viewport" };
 
 export interface ReplyBodies {
   send: { id: string; status: Status; agent: string | null; agent_app: string | null; copied?: boolean; prompt?: string };
@@ -166,6 +170,8 @@ export interface ReplyBodies {
   cross_ref_request: { waiting: boolean };
   cross_ref_cancel: { cancelled: boolean };
   cross_ref_complete: { delivered: boolean };
+  resize_viewport: { resized: boolean };
+  reset_viewport: { reset: boolean };
 }
 
 export type Reply<K extends ExtMessage["type"]> = ({ ok: true } & ReplyBodies[K]) | { ok: false; error: ErrorCode };

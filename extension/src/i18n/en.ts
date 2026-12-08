@@ -122,6 +122,19 @@ export const en = {
   "toast.reference_tab_wait": "Switch to the tab you want to pick a reference from",
   "toast.reference_tab_added": "Reference added from another tab",
   "toast.extra_limit": "At most 10 extra items can be added.",
+  "viewport.label": "Screen size",
+  "viewport.reset": "Reset size",
+  "viewport.group_mobile": "Mobile (popup)",
+  "viewport.group_tablet": "Tablet",
+  "viewport.group_desktop": "Desktop",
+  "viewport.mobile_sm": "Mobile Small (360×800)",
+  "viewport.mobile_md": "Mobile Standard (390×844)",
+  "viewport.mobile_lg": "Mobile Large (430×932)",
+  "viewport.tablet_portrait": "Tablet Portrait (768×1024)",
+  "viewport.tablet_landscape": "Tablet Landscape (1024×768)",
+  "viewport.laptop": "Laptop (1280×800)",
+  "viewport.desktop": "Desktop (1440×900)",
+  "viewport.fhd": "Full HD (1920×1080)",
 } as const;
 
 export type MessageKey = keyof typeof en;

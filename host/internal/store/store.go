@@ -16,8 +16,8 @@ import (
 const (
 	dirMode  = 0o700
 	fileMode = 0o600
-	// Retention is how long a request survives without activity.
-	Retention = 24 * time.Hour
+	// Retention is how long a request and its files survive without activity.
+	Retention = 72 * time.Hour
 )
 
 // ErrNotFound reports a missing request or rule.

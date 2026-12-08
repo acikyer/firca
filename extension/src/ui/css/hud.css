@@ -96,3 +96,22 @@
   border-color: var(--frc-blue);
   color: var(--frc-blue-text);
 }
+.frc-hud-size {
+  height: 28px;
+  max-width: 124px;
+  border-radius: 999px;
+  border: 1px solid var(--frc-border-strong);
+  background: var(--frc-surface-2);
+  color: var(--frc-text-2);
+  padding: 0 10px;
+  font: 500 11.5px/1 var(--frc-font);
+  cursor: pointer;
+}
+.frc-hud-size:hover {
+  background: var(--frc-surface-3);
+  color: var(--frc-text);
+}
+.frc-hud-size:focus-visible {
+  outline: 2px solid var(--frc-blue);
+  outline-offset: 2px;
+}

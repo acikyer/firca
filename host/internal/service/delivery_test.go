@@ -77,7 +77,7 @@ func TestCreateRollsBackOnDeliveryFailures(t *testing.T) {
 	}
 }
 
-func TestListPinsFinishesStartedRequestsAndDeletesTheirFiles(t *testing.T) {
+func TestListPinsFinishesStartedRequestsAndKeepsTheirFilesUntilSweep(t *testing.T) {
 	e := newEnv(t)
 	id := e.create("https://a.io/p")
 	e.fake.ReadText = "özet satırı"
@@ -89,8 +89,25 @@ func TestListPinsFinishesStartedRequestsAndDeletesTheirFiles(t *testing.T) {
 	if got.Counts != (protocol.Counts{Done: 1}) || got.Pins[0].Answer == nil || *got.Pins[0].Answer != "özet satırı" {
 		t.Fatalf("pins = %+v", got)
 	}
-	if e.fileCount(id) != 0 {
-		t.Fatal("files of a finished request must go")
+	if e.fileCount(id) == 0 {
+		t.Fatal("files of a finished request must remain until retention sweep")
+	}
+}
+
+func TestSecondRequestToSameAgentUsesCompactPrompt(t *testing.T) {
+	e := newEnv(t)
+	e.create("https://a.io/p")
+	_, firstPrompt := splitSent(e.fake.sent()[0])
+	if !strings.Contains(firstPrompt, "Kapsam ve kesinlik:") {
+		t.Fatalf("first prompt should contain full rules:\n%s", firstPrompt)
+	}
+	e.create("https://a.io/p")
+	_, secondPrompt := splitSent(e.fake.sent()[1])
+	if strings.Contains(secondPrompt, "Kapsam ve kesinlik:") {
+		t.Fatalf("second prompt to same agent should be compact:\n%s", secondPrompt)
+	}
+	if !strings.Contains(secondPrompt, "[Fırça] Yeni not:") {
+		t.Fatalf("second prompt missing compact header:\n%s", secondPrompt)
 	}
 }
 
@@ -107,8 +124,8 @@ func TestFinishedAgentClosesItsRequestsOnOtherPagesToo(t *testing.T) {
 	if got := e.pins("https://a.io/q"); got.Counts != (protocol.Counts{Done: 1}) || *got.Pins[0].Answer != "özet satırı" {
 		t.Fatalf("newest request: %+v", got)
 	}
-	if e.fileCount(id) != 0 || e.fileCount(other) != 0 {
-		t.Fatal("files of finished requests must go")
+	if e.fileCount(id) == 0 || e.fileCount(other) == 0 {
+		t.Fatal("files of finished requests must remain until retention sweep")
 	}
 }
 
@@ -142,7 +159,7 @@ func TestStopRequest(t *testing.T) {
 		t.Fatalf("stop = %+v", got)
 	}
 	pins := e.pins("https://a.io/p")
-	if a := pins.Pins[0].Answer; a == nil || *a != "kesildi" || e.fileCount(id) != 0 {
+	if a := pins.Pins[0].Answer; a == nil || *a != "kesildi" || e.fileCount(id) == 0 {
 		t.Fatalf("answer %v files %d", a, e.fileCount(id))
 	}
 	again := decodeInto[protocol.RequestStoppedPayload](t, e.call(protocol.TypeStopRequest, map[string]string{"id": id}))

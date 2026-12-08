@@ -297,11 +297,11 @@ func TestRules(t *testing.T) {
 	}
 }
 
-func TestSweepRemovesRecordsAfter24HoursOfInactivity(t *testing.T) {
+func TestSweepRemovesRecordsAfterRetentionOfInactivity(t *testing.T) {
 	e := newEnv(t)
 	old := e.create("https://a.io/p")
 	e.setStatus(old, protocol.StatusDone)
-	e.clock.advance(23 * time.Hour)
+	e.clock.advance(store.Retention - time.Hour)
 	fresh := e.create("https://a.io/p")
 	e.clock.advance(time.Hour + time.Second)
 	n, err := e.st.Sweep()
@@ -320,7 +320,7 @@ func TestSweepRemovesRecordsAfter24HoursOfInactivity(t *testing.T) {
 func TestSweepKeepsRecordAtExactlyTheLimit(t *testing.T) {
 	e := newEnv(t)
 	e.setStatus(e.create("https://a.io/p"), protocol.StatusDone)
-	e.clock.advance(24 * time.Hour)
+	e.clock.advance(store.Retention)
 	if n, err := e.st.Sweep(); err != nil || n != 0 {
 		t.Fatalf("swept %d, err %v", n, err)
 	}

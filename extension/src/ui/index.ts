@@ -64,6 +64,8 @@ class UiController {
     this.crossTab = createCrossTabController(this.ctx);
     this.hud = createHud(this.stage.scene, {
       toggleArea: () => this.picker.toggleArea(),
+      resizeViewport: (presetId) => void services.send({ type: "resize_viewport", presetId, url: location.href, innerWidth: window.innerWidth, innerHeight: window.innerHeight }),
+      resetViewport: () => void services.send({ type: "reset_viewport" }),
       clear: () => this.clearLocals(),
       exit: () => store.setPicker(false),
       sendAll: () => void this.sendAll(),
@@ -171,16 +173,9 @@ class UiController {
   }
 
   private readonly redraw = (): void => this.schedule();
-
   private renderHud(): void {
-    this.hud.update({
-      open: this.picker.isOpen(),
-      area: this.picker.isArea(),
-      count: this.layer.locals.size,
-      sending: this.sending,
-    });
+    this.hud.update({ open: this.picker.isOpen(), area: this.picker.isArea(), count: this.layer.locals.size, sending: this.sending });
   }
-
   private schedule(): void {
     cancelAnimationFrame(this.frame);
     this.frame = requestAnimationFrame(() => this.draw());

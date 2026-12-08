@@ -60,6 +60,10 @@ func validateSelector(s protocol.Selector) error {
 		return invalid("selector css must be 1 to 500 characters when present")
 	case s.Text != nil && !textBetween(*s.Text, 1, 80):
 		return invalid("selector text must be 1 to 80 characters when present")
+	case s.Component != nil && !textBetween(*s.Component, 1, 160):
+		return invalid("selector component must be 1 to 160 characters when present")
+	case s.Source != nil && !textBetween(*s.Source, 1, 240):
+		return invalid("selector source must be 1 to 240 characters when present")
 	case len(s.Path) < 1 || len(s.Path) > maxPathParts:
 		return invalid("selector path must have 1 to %d parts", maxPathParts)
 	}
