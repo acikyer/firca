@@ -27,6 +27,7 @@ Fırça, **Herdr (`herdr-app` / `herdr-core`)** üzerinde çalışan yapay zekâ
 - **Ekran çözünürlüğü seçici:** Hem araç çubuğu popup'ından hem alt HUD çubuğundan mobil (`360×800`, `390×844`, `430×932` popup pencere), tablet (`768×1024`, `1024×768`) ve masaüstü (`1280×800`, `1440×900`, `1920×1080`) boyutlarına geçip tek tıkla sıfırla.
 - **React bileşen ve kaynak dosya tespiti:** React uygulamalarında geçici ID'leri (`radix-`, `_r_` vb.) eler, bileşen yolunu ve geliştirme modunda kaynak dosya/satır numarasını doğrudan ajana iletir.
 - **Canlı durum işaretleri:** Sırada, çalışıyor, onay bekliyor ve tamamlandı durumlarını ajan özetiyle birlikte sayfa üzerinde takip et.
+- **Uzak makinedeki ajanlar:** Herdr’a ekli başka bir makinede (`hc machine ls`) çalışan ajanı listeden seç veya siteye sabitle. Görseller önce o makineye kopyalanır. Otomatik seçim, siteye sabitlemediğin sürece yalnız bu bilgisayardaki ajanlara gönderir.
 - **Herdr olmadan da çalışır:** Herdr kapalıysa tam talimatı hazırlar, görselleri diske kaydeder ve istemi panona kopyalar.
 
 ## Kurulum
@@ -69,7 +70,7 @@ Sayfada **Alt+Shift+F** (macOS'ta **Ctrl+Shift+F**) ya da araç çubuğu ikonuyl
 
 ## Gizlilik
 
-Her şey kendi bilgisayarında kalır. Fırça kendi başına hiçbir ağ isteği yapmaz. İstekler ve görseller yerel diskte tutulur ve son hareketten **72 saat** sonra otomatik silinir; çalışan bir iş asla silinmez.
+Her şey kendi bilgisayarında kalır. Fırça kendi başına hiçbir ağ isteği yapmaz; uzak makinedeki bir ajan seçersen istem ve görseller Herdr üzerinden o makineye kopyalanır, kopyalar da aynı süre sonunda silinir (Unix makinelerde, makine erişilebilir olduğunda). İstekler ve görseller yerel diskte tutulur ve son hareketten **72 saat** sonra otomatik silinir; çalışan bir iş asla silinmez.
 
 ## Eski Fırça ile çakışma
 

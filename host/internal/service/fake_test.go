@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -37,6 +38,9 @@ type fakeRunner struct {
 	BlockSend bool
 	// AppLists counts herdr-app ls calls.
 	AppLists int
+	// Puts and Execs record hc put and hc exec calls; the Fail flags make them error.
+	Puts, Execs       [][]string
+	FailPut, FailExec bool
 }
 
 func newFakeRunner() *fakeRunner {
@@ -114,6 +118,18 @@ func (f *fakeRunner) HC(ctx context.Context, args []string) herdr.Output {
 			outcome = "stopped"
 		}
 		return herdr.Output{Stdout: jsonString(map[string]any{"outcome": outcome})}
+	case "put":
+		if f.FailPut {
+			return herdr.Output{Code: 1, Stderr: "unreachable"}
+		}
+		f.Puts = append(f.Puts, args)
+		return herdr.Output{Stdout: jsonString(map[string]any{"path": "/uzak/" + filepath.Base(args[3])})}
+	case "exec":
+		if f.FailExec {
+			return herdr.Output{Code: 1, Stderr: "unreachable"}
+		}
+		f.Execs = append(f.Execs, args)
+		return herdr.Output{}
 	case "send":
 		if f.BlockSend {
 			f.mu.Unlock()

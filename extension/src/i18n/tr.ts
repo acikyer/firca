@@ -61,7 +61,7 @@ export const tr: Record<MessageKey, string> = {
   "error.attachment_failed": "Ek gönderilemedi. Dosyayı kaldırıp tekrar dene.",
   "error.no_agent": "Herdr içinde çalışan yerel ajan bulunamadı.",
   "error.agent_not_found": "Seçili Herdr ajanı artık açık değil.",
-  "error.remote_agent": "Uzak makinedeki ajana gönderim desteklenmiyor. Yerel bir ajan seç.",
+  "error.remote_files": "Görseller ajanın makinesine kopyalanamadı, not gönderilmedi. O makinenin bağlantısını kontrol edip yeniden dene.",
   "error.agent_blocked": "Hedef ajan şu an terminalde onay bekliyor (blocked).",
   "error.agent_not_started": "Metin terminale iletilemedi veya ajan başlamadı. Terminalde yarım taslak ya da odak engeli olabilir; tekrar dene.",
   "picker.on_notice": "İşaretleme açık · bir öğeye tıkla, çıkmak için Esc",

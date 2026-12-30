@@ -83,7 +83,7 @@ describe("route: send", () => {
     expect(reply).toEqual({ ok: true, id: "r1", status: "pending", agent: null, agent_app: null });
     const [type, body, timeout] = h.request.mock.calls[0] ?? [];
     expect(type).toBe("create_request");
-    expect(timeout).toBe(60_000);
+    expect(timeout).toBe(130_000);
     const sent = body as { screenshot: { name: string }; crop: { name: string }; attachments: { name: string }[] };
     expect(sent.screenshot.name).toBe("screenshot.png");
     expect(sent.crop.name).toBe("crop.png");
@@ -202,7 +202,7 @@ describe("route: send", () => {
 });
 
 describe("route: errors", () => {
-  it.each(["invalid", "too_large", "not_found", "server", "connection", "no_agent", "agent_not_found", "remote_agent", "agent_blocked", "agent_not_started"])(
+  it.each(["invalid", "too_large", "not_found", "server", "connection", "no_agent", "agent_not_found", "remote_files", "agent_blocked", "agent_not_started"])(
     "passes the host code %s through",
     async (code) => {
       const h = harness(() => ok("error", { code, message: "m" }));

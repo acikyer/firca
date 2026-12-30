@@ -25,7 +25,7 @@ const ERROR_TEXT: Record<ErrorCode, MessageKey> = {
   connection: "error.connection",
   no_agent: "error.no_agent",
   agent_not_found: "error.agent_not_found",
-  remote_agent: "error.remote_agent",
+  remote_files: "error.remote_files",
   agent_blocked: "error.agent_blocked",
   agent_not_started: "error.agent_not_started",
   capture_failed: "error.send_failed",

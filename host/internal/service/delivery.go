@@ -40,7 +40,7 @@ func herdrFailure(err error) error {
 	return err
 }
 
-// DeliveryTimeout caps one create_request delivery; the extension waits this long plus a 10 s margin (SEND_TIMEOUT_MS).
+// DeliveryTimeout caps one create_request delivery; an agent on another machine adds UploadTimeout and a fresh DeliveryTimeout for the send. The extension waits longer than the sum (SEND_TIMEOUT_MS).
 const DeliveryTimeout = 50 * time.Second
 
 func (s *Service) undelivered(rec store.Record, text string) (protocol.RequestCreatedPayload, error) {
@@ -69,6 +69,17 @@ func (s *Service) deliver(parent context.Context, rec store.Record) (protocol.Re
 	agent, err := herdr.Select(herdr.SelectOptions{Target: target, URL: rec.Meta.URL, Rules: rules, Agents: listing.Agents})
 	if err != nil {
 		return protocol.RequestCreatedPayload{}, err
+	}
+	if herdr.MachineOf(agent.Address) != "" {
+		if err := herdr.Ready(agent); err != nil {
+			return protocol.RequestCreatedPayload{}, err
+		}
+		if rec, err = s.uploadFiles(parent, rec, agent.Address); err != nil {
+			return protocol.RequestCreatedPayload{}, err
+		}
+		sendCtx, cancelSend := context.WithTimeout(parent, s.deliveryTimeout)
+		defer cancelSend()
+		ctx = sendCtx
 	}
 	text := prompt.Build(promptInput(rec, s.isAgentPrimed(agent.Address)))
 	turn, err := s.agents.Deliver(ctx, agent, text)

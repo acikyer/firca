@@ -93,17 +93,33 @@ func underFolder(folder, root string) bool {
 	return k == root || strings.HasPrefix(k, root+string(filepath.Separator)) || strings.HasPrefix(k, root+"/")
 }
 
-func pickByRule(rule protocol.SiteRule, local []protocol.Agent) *protocol.Agent {
+// ruleMachine is the machine a rule was pinned to, or "" for this computer.
+func ruleMachine(rule protocol.SiteRule) string {
+	if rule.Agent == nil {
+		return ""
+	}
+	return MachineOf(*rule.Agent)
+}
+
+func onMachine(agents []protocol.Agent, machine string) []protocol.Agent {
+	if machine == "" {
+		return filter(agents, func(a protocol.Agent) bool { return a.Local })
+	}
+	return filter(agents, func(a protocol.Agent) bool { return !a.Local && MachineOf(a.Address) == machine })
+}
+
+// pickByRule only looks at agents of the rule's own machine: space names and folders repeat across machines.
+func pickByRule(rule protocol.SiteRule, agents []protocol.Agent) *protocol.Agent {
 	if rule.Agent != nil && *rule.Agent != "" {
-		for i := range local {
-			if matchesName(local[i], *rule.Agent) {
-				return &local[i]
+		for i := range agents {
+			if matchesName(agents[i], *rule.Agent) {
+				return &agents[i]
 			}
 		}
 	}
 	if rule.Space != nil && *rule.Space != "" {
 		wanted := jstext.Lower(*rule.Space)
-		hit := preferred(filter(local, func(a protocol.Agent) bool {
+		hit := preferred(filter(agents, func(a protocol.Agent) bool {
 			return jstext.Lower(a.Space) == wanted || jstext.Lower(a.SpaceName) == wanted
 		}))
 		if hit != nil {
@@ -112,42 +128,38 @@ func pickByRule(rule protocol.SiteRule, local []protocol.Agent) *protocol.Agent 
 	}
 	if rule.Folder != nil && *rule.Folder != "" {
 		root := normalizePath(*rule.Folder)
-		return preferred(filter(local, func(a protocol.Agent) bool { return underFolder(a.Folder, root) }))
+		return preferred(filter(agents, func(a protocol.Agent) bool { return underFolder(a.Folder, root) }))
 	}
 	return nil
 }
 
 func selectExplicit(explicit string, agents []protocol.Agent) (protocol.Agent, error) {
 	for _, a := range agents {
-		if !matchesName(a, explicit) {
-			continue
+		if matchesName(a, explicit) {
+			return a, nil
 		}
-		if !a.Local {
-			return protocol.Agent{}, fail(protocol.CodeRemoteAgent, "remote agents are not supported")
-		}
-		return a, nil
 	}
 	return protocol.Agent{}, fail(protocol.CodeAgentNotFound, "the selected agent is no longer running")
 }
 
-// Select chooses the agent that receives a request.
+// Select chooses the agent that receives a request. Agents on other machines only get one when the user picked them or pinned the site to them.
 func Select(opts SelectOptions) (protocol.Agent, error) {
 	if explicit := jstext.Trim(opts.Target); explicit != "" && explicit != autoTarget {
 		return selectExplicit(explicit, opts.Agents)
-	}
-	local := filter(opts.Agents, func(a protocol.Agent) bool { return a.Local })
-	if len(local) == 0 {
-		return protocol.Agent{}, errNoAgent
 	}
 	for _, rule := range opts.Rules {
 		if !PatternMatches(rule.Pattern, opts.URL) {
 			continue
 		}
-		if hit := pickByRule(rule, local); hit != nil {
+		machine := ruleMachine(rule)
+		if hit := pickByRule(rule, onMachine(opts.Agents, machine)); hit != nil {
 			return *hit, nil
 		}
+		if machine != "" {
+			return protocol.Agent{}, fail(protocol.CodeAgentNotFound, "the agent this site is pinned to is not running")
+		}
 	}
-	if hit := preferred(local); hit != nil {
+	if hit := preferred(onMachine(opts.Agents, "")); hit != nil {
 		return *hit, nil
 	}
 	return protocol.Agent{}, errNoAgent

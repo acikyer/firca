@@ -16,6 +16,7 @@ import (
 const (
 	defaultTimeout = 8 * time.Second
 	sendTimeout    = 20 * time.Second
+	putTimeout     = 45 * time.Second
 	// waitDelay bounds how long run waits for pipes held by grandchildren after the deadline.
 	waitDelay      = time.Second
 	maxOutput      = 4 << 20
@@ -93,7 +94,7 @@ func (r ExecRunner) HerdrApp(ctx context.Context, args []string) Output {
 	return out
 }
 
-// HC runs hc; "send" gets a longer timeout.
+// HC runs hc; "send" and "put" get longer timeouts.
 func (r ExecRunner) HC(ctx context.Context, args []string) Output {
 	out := run(ctx, r.HCBin, args, hcTimeout(args))
 	r.logFailure(r.HCBin, args, out)
@@ -124,10 +125,17 @@ func compactError(out Output) string {
 }
 
 func hcTimeout(args []string) time.Duration {
-	if len(args) > 0 && args[0] == "send" {
-		return sendTimeout
+	if len(args) == 0 {
+		return defaultTimeout
 	}
-	return defaultTimeout
+	switch args[0] {
+	case "send":
+		return sendTimeout
+	case "put":
+		return putTimeout
+	default:
+		return defaultTimeout
+	}
 }
 
 var errOutputTooLarge = errors.New("command output exceeds 4 MB")

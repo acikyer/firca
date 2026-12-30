@@ -61,5 +61,7 @@ func serve(stdin io.Reader, stdout, stderr io.Writer, dataDir string) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go st.RunSweeper(ctx, sweepInterval, logger)
-	return protocol.Serve(stdin, stdout, service.New(st, herdr.NewClient(runner), version).Handle)
+	svc := service.New(st, herdr.NewClient(runner), version)
+	go svc.RunRemoteCleaner(ctx, sweepInterval, logger)
+	return protocol.Serve(stdin, stdout, svc.Handle)
 }
