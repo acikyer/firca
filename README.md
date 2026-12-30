@@ -70,7 +70,7 @@ Sayfada **Alt+Shift+F** (macOS'ta **Ctrl+Shift+F**) ya da araç çubuğu ikonuyl
 
 ## Gizlilik
 
-Her şey kendi bilgisayarında kalır. Fırça kendi başına hiçbir ağ isteği yapmaz; uzak makinedeki bir ajan seçersen istem ve görseller Herdr üzerinden o makineye kopyalanır, kopyalar da aynı süre sonunda silinir (Unix makinelerde, makine erişilebilir olduğunda). İstekler ve görseller yerel diskte tutulur ve son hareketten **72 saat** sonra otomatik silinir; çalışan bir iş asla silinmez.
+Her şey kendi bilgisayarında kalır. Fırça kendi başına hiçbir ağ isteği yapmaz; uzak makinedeki bir ajan seçersen istem ve görseller Herdr üzerinden o makineye kopyalanır, kopyalar da aynı süre sonunda silinir (makine erişilebilir olduğunda). İstekler ve görseller yerel diskte tutulur ve son hareketten **72 saat** sonra otomatik silinir; çalışan bir iş asla silinmez.
 
 ## Eski Fırça ile çakışma
 

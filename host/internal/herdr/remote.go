@@ -34,8 +34,21 @@ func (c *Client) Upload(ctx context.Context, address, localPath string) (string,
 	return path, nil
 }
 
-// DeleteRemote removes uploaded files; missing ones count as removed. It relies on rm, so it only works on Unix machines.
+// DeleteRemote removes uploaded files; missing ones count as removed.
 func (c *Client) DeleteRemote(ctx context.Context, machine string, paths []string) bool {
-	args := append([]string{"exec", "--on", machine, "--", "rm", "-f", "--"}, paths...)
+	args := append([]string{"exec", "--on", machine, "--"}, deleteCommand(paths)...)
 	return c.Runner.HC(ctx, args).Code == 0
+}
+
+// deleteCommand picks the remote delete program by path style: hc returns absolute paths, so only Windows ones lack a leading slash.
+func deleteCommand(paths []string) []string {
+	if len(paths) == 0 || strings.HasPrefix(paths[0], "/") {
+		return append([]string{"rm", "-f", "--"}, paths...)
+	}
+	quoted := make([]string, len(paths))
+	for i, p := range paths {
+		quoted[i] = "'" + strings.ReplaceAll(p, "'", "''") + "'"
+	}
+	script := "foreach ($p in @(" + strings.Join(quoted, ",") + ")) { if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force -ErrorAction Stop } }"
+	return []string{"powershell", "-NoProfile", "-NonInteractive", "-Command", script}
 }

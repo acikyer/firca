@@ -70,7 +70,7 @@ Pick an element on a page (**Alt+Shift+F**, **Ctrl+Shift+F** on macOS, or the to
 
 ## Privacy
 
-Everything stays on your machine. Firca makes no network requests of its own. If you pick an agent on another machine added to Herdr, the prompt and images are copied to that machine through Herdr, and the copies are deleted after the same period (on Unix machines, once the machine is reachable). Requests and screenshots are stored locally and deleted **72 hours** after their last activity; a running job is never deleted.
+Everything stays on your machine. Firca makes no network requests of its own. If you pick an agent on another machine added to Herdr, the prompt and images are copied to that machine through Herdr, and the copies are deleted after the same period (once the machine is reachable). Requests and screenshots are stored locally and deleted **72 hours** after their last activity; a running job is never deleted.
 
 ## Conflict with the old Firca
 
