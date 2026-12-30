@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/acikyer/firca/host/internal/herdr"
@@ -59,9 +60,14 @@ func serve(stdin io.Reader, stdout, stderr io.Writer, dataDir string) error {
 	runner.Logger = logger
 	logger.Printf("started version=%s herdr-app=%q hc=%q", version, runner.HerdrAppBin, runner.HCBin)
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go st.RunSweeper(ctx, sweepInterval, logger)
+	var background sync.WaitGroup
+	// The background jobs write to host.log, so they must end before it is closed.
+	defer func() {
+		cancel()
+		background.Wait()
+	}()
+	background.Go(func() { st.RunSweeper(ctx, sweepInterval, logger) })
 	svc := service.New(st, herdr.NewClient(runner), version)
-	go svc.RunRemoteCleaner(ctx, sweepInterval, logger)
+	background.Go(func() { svc.RunRemoteCleaner(ctx, sweepInterval, logger) })
 	return protocol.Serve(stdin, stdout, svc.Handle)
 }
