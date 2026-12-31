@@ -41,4 +41,6 @@ type data struct {
 	Version  int                 `json:"version"`
 	Requests []Record            `json:"requests"`
 	Rules    []protocol.SiteRule `json:"rules"`
+	// RemoteFiles are attachment copies on other machines that still have to be deleted there.
+	RemoteFiles []RemoteFile `json:"remote_files,omitempty"`
 }

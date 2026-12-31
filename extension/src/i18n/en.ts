@@ -59,7 +59,7 @@ export const en = {
   "error.attachment_failed": "Attachment failed. Remove the file and retry.",
   "error.no_agent": "No local running agent found in Herdr.",
   "error.agent_not_found": "Selected Herdr agent is no longer running.",
-  "error.remote_agent": "Sending to remote machine agents is not supported. Pick a local agent.",
+  "error.remote_files": "The images could not be copied to the agent's machine, so nothing was sent. Check that machine's connection and retry.",
   "error.agent_blocked": "Target agent is waiting for confirmation in terminal (blocked).",
   "error.agent_not_started": "Message did not start the agent (possible terminal draft or input lock). Check the terminal and retry.",
   "picker.on_notice": "Inspect mode on · click an element, Esc to exit",

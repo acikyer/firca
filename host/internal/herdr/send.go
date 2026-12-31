@@ -9,9 +9,11 @@ import (
 
 const (
 	startCheckDelay = 350 * time.Millisecond
-	statusWorking   = "working"
-	exitBlocked     = 9
-	exitNotFound    = 3
+	// remoteStartChecks gives the status of an agent on another machine time to arrive before a second send.
+	remoteStartChecks = 8
+	statusWorking     = "working"
+	exitBlocked       = 9
+	exitNotFound      = 3
 )
 
 type sendReply struct {
@@ -47,6 +49,20 @@ func (r sendReply) failure() *Error {
 
 // startedLater checks whether the agent picked the prompt up after a delay and whether a second send makes sense.
 func (c *Client) startedLater(ctx context.Context, address string, firstTurn *int) (started, retry bool) {
+	checks := 1
+	if MachineOf(address) != "" {
+		checks = remoteStartChecks
+	}
+	for range checks {
+		started, retry = c.checkStarted(ctx, address, firstTurn)
+		if started || !retry {
+			break
+		}
+	}
+	return started, retry
+}
+
+func (c *Client) checkStarted(ctx context.Context, address string, firstTurn *int) (started, retry bool) {
 	c.Sleep(ctx, startCheckDelay)
 	list := c.Terminals(ctx)
 	if list == nil {
@@ -67,8 +83,8 @@ func (c *Client) startedLater(ctx context.Context, address string, firstTurn *in
 
 // Deliver sends the prompt to the agent and returns the turn the work started in.
 func (c *Client) Deliver(ctx context.Context, agent protocol.Agent, text string) (*int, error) {
-	if agent.Status == "blocked" {
-		return nil, fail(protocol.CodeAgentBlocked, "the agent is waiting for confirmation in its terminal")
+	if err := Ready(agent); err != nil {
+		return nil, err
 	}
 	reply := c.sendOnce(ctx, agent.Address, text)
 	if reply.notStarted(agent.Status) {

@@ -113,7 +113,7 @@ export const HOST_ERROR_CODES = [
   "connection",
   "no_agent",
   "agent_not_found",
-  "remote_agent",
+  "remote_files",
   "agent_blocked",
   "agent_not_started",
 ] as const;

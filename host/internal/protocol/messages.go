@@ -41,7 +41,7 @@ const (
 	CodeConnection      = "connection"
 	CodeNoAgent         = "no_agent"
 	CodeAgentNotFound   = "agent_not_found"
-	CodeRemoteAgent     = "remote_agent"
+	CodeRemoteFiles     = "remote_files"
 	CodeAgentBlocked    = "agent_blocked"
 	CodeAgentNotStarted = "agent_not_started"
 )

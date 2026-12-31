@@ -23,9 +23,8 @@ export function fillAgentOptions(select: HTMLSelectElement, agents: readonly Age
     const option = document.createElement("option");
     option.value = agent.address;
     option.textContent = agentLabel(agent);
-    option.disabled = !agent.local;
     select.append(option);
   }
-  const matches = selected !== AUTO_AGENT && agents.some((agent) => agent.address === selected && agent.local);
+  const matches = selected !== AUTO_AGENT && agents.some((agent) => agent.address === selected);
   select.value = matches ? selected : AUTO_AGENT;
 }

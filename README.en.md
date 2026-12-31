@@ -27,6 +27,7 @@ Firca is a browser extension built for **Herdr (`herdr-app` / `herdr-core`)** th
 - **Viewport resolution picker:** Switch to mobile (`360×800`, `390×844`, `430×932` in a popup window), tablet (`768×1024`, `1024×768`), or desktop (`1280×800`, `1440×900`, `1920×1080`) from either the popup or HUD, and reset in one click.
 - **React component & source detection:** Filters out ephemeral IDs (`radix-`, `_r_`, etc.) and includes the React component path plus dev `_debugSource` file/line in the prompt.
 - **Live pin status:** Track queued, working, awaiting approval, and finished pins with the agent's one-sentence summary right on the page.
+- **Agents on other machines:** Pick an agent running on a machine added to Herdr (`hc machine ls`), or pin a site to it. Images are copied to that machine first. Automatic choice only uses agents on this computer unless the site is pinned.
 - **Works with or without Herdr:** When Herdr is not running, Firca writes the prompt and attachments to disk and copies the prompt to your clipboard.
 
 ## Install
@@ -69,7 +70,7 @@ Pick an element on a page (**Alt+Shift+F**, **Ctrl+Shift+F** on macOS, or the to
 
 ## Privacy
 
-Everything stays on your machine. Firca makes no network requests of its own. Requests and screenshots are stored locally and deleted **72 hours** after their last activity; a running job is never deleted.
+Everything stays on your machine. Firca makes no network requests of its own. If you pick an agent on another machine added to Herdr, the prompt and images are copied to that machine through Herdr, and the copies are deleted after the same period (once the machine is reachable). Requests and screenshots are stored locally and deleted **72 hours** after their last activity; a running job is never deleted.
 
 ## Conflict with the old Firca
 

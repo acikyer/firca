@@ -20,13 +20,15 @@ describe("agent picker", () => {
     expect(agentLabel(remote)).toBe("poco/t8 (uzak) · Anaokulu · omp (uzak)");
   });
 
-  it("disables remote options and falls back to auto for unknown selections", () => {
+  it("offers remote agents and falls back to auto for unknown selections", () => {
     const select = document.createElement("select");
     fillAgentOptions(select, [local, remote], "t5");
     expect(select.options).toHaveLength(3);
     expect(select.value).toBe("t5");
-    expect(select.options[2]?.disabled).toBe(true);
+    expect(select.options[2]?.disabled).toBe(false);
     fillAgentOptions(select, [local, remote], "poco/t8");
+    expect(select.value).toBe("poco/t8");
+    fillAgentOptions(select, [local], "poco/t8");
     expect(select.value).toBe("auto");
   });
 });

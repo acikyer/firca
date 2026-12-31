@@ -1,8 +1,8 @@
 import { CodedError, type ErrorCode, HOST_ERROR_CODES } from "./contract";
 import { DEFAULT_TIMEOUT_MS, type HostClient, TransportError } from "./native";
 
-// Host DeliveryTimeout (50 s) plus a 10 s margin; keep in step with host/internal/service/delivery.go.
-export const SEND_TIMEOUT_MS = 60_000;
+// Host worst case for a remote agent: listing (8 s), UploadTimeout (60 s) and DeliveryTimeout (50 s), plus a margin; keep in step with host/internal/service.
+export const SEND_TIMEOUT_MS = 130_000;
 
 export type HostCaller = <T>(type: string, expected: string, payload?: unknown, timeoutMs?: number) => Promise<T>;
 

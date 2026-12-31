@@ -143,7 +143,7 @@ func TestSelect(t *testing.T) {
 	}{
 		{"explicit address", SelectOptions{Target: "t4", Agents: agents}, "t4", ""},
 		{"explicit name", SelectOptions{Target: "onizleme", Agents: agents}, "t4", ""},
-		{"explicit remote", SelectOptions{Target: "poco/t8", Agents: agents}, "", protocol.CodeRemoteAgent},
+		{"explicit remote", SelectOptions{Target: "poco/t8", Agents: agents}, "poco/t8", ""},
 		{"explicit missing", SelectOptions{Target: "t99", Agents: agents}, "", protocol.CodeAgentNotFound},
 		{"auto keyword uses focus", SelectOptions{Target: "otomatik", URL: "https://x.io/", Agents: agents}, "t5", ""},
 		{"no local agent", SelectOptions{Agents: agents[2:]}, "", protocol.CodeNoAgent},
@@ -158,6 +158,14 @@ func TestSelect(t *testing.T) {
 		{"first matching rule wins", SelectOptions{URL: "http://a.io/x", Agents: agents, Rules: []protocol.SiteRule{
 			rule("http://a.io/*", func(r *protocol.SiteRule) { r.Agent = ptr("t5") }),
 			rule("http://a.io/*", func(r *protocol.SiteRule) { r.Agent = ptr("t4") })}}, "t5", ""},
+		{"rule pinned to a remote agent", SelectOptions{URL: "http://a.io/x", Agents: agents, Rules: []protocol.SiteRule{
+			rule("http://a.io/*", func(r *protocol.SiteRule) { r.Agent = ptr("poco/t8") })}}, "poco/t8", ""},
+		{"remote rule stays on its machine", SelectOptions{URL: "http://a.io/x", Agents: agents, Rules: []protocol.SiteRule{
+			rule("http://a.io/*", func(r *protocol.SiteRule) { r.Agent, r.Space = ptr("poco/t9"), ptr("Uzak") })}}, "poco/t8", ""},
+		{"remote rule never falls back to a local agent", SelectOptions{URL: "http://a.io/x", Agents: agents, Rules: []protocol.SiteRule{
+			rule("http://a.io/*", func(r *protocol.SiteRule) { r.Agent, r.Space = ptr("poco/t9"), ptr("Yonetim") })}}, "", protocol.CodeAgentNotFound},
+		{"local rule never reaches a remote space", SelectOptions{URL: "http://a.io/x", Agents: agents, Rules: []protocol.SiteRule{
+			rule("http://a.io/*", func(r *protocol.SiteRule) { r.Space = ptr("Uzak") })}}, "t5", ""},
 		{"unmatched pattern falls back to preferred", SelectOptions{URL: "https://baska.test/", Agents: agents, Rules: []protocol.SiteRule{
 			rule("http://localhost:5173/*", func(r *protocol.SiteRule) { r.Space = ptr("tv-signage") })}}, "t5", ""},
 		{"rule target not running falls through", SelectOptions{URL: "http://a.io/x", Agents: agents, Rules: []protocol.SiteRule{
@@ -344,9 +352,11 @@ func TestStop(t *testing.T) {
 	if r, err := c.Stop(ctx, "t5", testLabel, ptr(10)); err != nil || r.Stopped {
 		t.Fatalf("idle agent: %+v %v", r, err)
 	}
-	_, err := c.Stop(ctx, "poco/t8", testLabel, nil)
-	wantCode(t, err, protocol.CodeRemoteAgent)
-	_, err = c.Stop(ctx, "t99", testLabel, nil)
+	f.Agents = append(f.Agents, fakeAgent{Address: "poco/t8", App: "omp", Status: "working", Turn: 3, Machine: "poco"})
+	if r, err := c.Stop(ctx, "poco/t8", testLabel, ptr(3)); err != nil || !r.Stopped {
+		t.Fatalf("remote stop: %+v %v", r, err)
+	}
+	_, err := c.Stop(ctx, "t99", testLabel, nil)
 	wantCode(t, err, protocol.CodeAgentNotFound)
 	f.Reachable = false
 	_, err = c.Stop(ctx, "t5", testLabel, nil)

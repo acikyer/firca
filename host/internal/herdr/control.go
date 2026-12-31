@@ -2,7 +2,6 @@ package herdr
 
 import (
 	"context"
-	"strings"
 
 	"github.com/acikyer/firca/host/internal/jstext"
 	"github.com/acikyer/firca/host/internal/protocol"
@@ -28,9 +27,6 @@ func (c *Client) Stop(ctx context.Context, address, summaryLabel string, expecte
 	address = jstext.Trim(address)
 	if address == "" {
 		return StopResult{}, fail(protocol.CodeAgentNotFound, "no agent is recorded for this request")
-	}
-	if strings.Contains(address, "/") {
-		return StopResult{}, fail(protocol.CodeRemoteAgent, "remote agents are not supported")
 	}
 	list := c.Terminals(ctx)
 	if list == nil {
